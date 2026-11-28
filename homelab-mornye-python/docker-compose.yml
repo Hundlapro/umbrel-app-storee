@@ -1,5 +1,9 @@
 version: "3.7"
 
+# Follows upstream's docker-compose.example.yml
+# (https://github.com/mornyeapp/Mornye-Python), adapted to Umbrel:
+# official image, upstream's defaults, Umbrel's paths and app_proxy.
+
 services:
   app_proxy:
     environment:
@@ -8,31 +12,46 @@ services:
       APP_PORT: 8000
 
   web:
+    # Official image, ghcr.io/mornyeapp/mornye-python:latest (v2.2.6),
+    # pinned by digest.
     image: ghcr.io/mornyeapp/mornye-python:sha-dcfa16a@sha256:e0dda6d12d9bf8db52e3ded4f3b2fc45fbaa3d2889bf9eb303363593fe7192e7
     command: ["--web", "--host", "0.0.0.0", "--port", "8000"]
-    # Root only long enough for the entrypoint to hand the data and music
-    # folders to PUID:PGID, then it drops privileges for good.
+    # Upstream's root-assisted variant: Umbrel creates the data folders as
+    # root, so the entrypoint hands them to PUID:PGID and drops to that user.
     user: "0:0"
-    restart: on-failure
-    stop_grace_period: 30s
-    # A Turnstile challenge launches a real Chromium; it crashes on 64 MB /dev/shm.
+    restart: unless-stopped
+    # A download can hit a Turnstile challenge, which launches a real
+    # Chromium; it crashes on Docker's default 64 MB /dev/shm.
     shm_size: "1gb"
-    # No ports: published on purpose. --web has no login of its own, so it is
-    # reachable only through Umbrel's app_proxy (with Umbrel login).
+    # No ports: published on purpose. Reachable only through Umbrel's
+    # app_proxy, which puts the Umbrel login in front of it.
     environment:
       PUID: "1000"
       PGID: "1000"
-      MORNYE_DATA_DIR: /home/mornye/.mornye
-      MORNYE_DOWNLOAD_DIR: /app/downloads
-      MORNYE_PROGRESS_BARS: "0"
-      # Nothing is bundled: add your own extension registry URL(s) here
-      # (comma-separated) or in the web settings.
+      # Comma-separated registry JSON URLs. Nothing is bundled upstream;
+      # add your own here or in the web settings.
       MORNYE_REGISTRIES: ""
-      # Lyrics sources in order (default; a choice saved in the web settings wins).
-      # Genius is built in and fills in plain lyrics the synced catalogues miss.
-      MORNYE_LYRICS_PROVIDERS: "apple,binilyrics,lrclib,genius"
+      # Optional shared-secret gate for the web GUI (upstream default: unset).
+      MORNYE_WEB_TOKEN: ""
+      MORNYE_DOWNLOAD_DIR: /app/downloads
+      MORNYE_DATA_DIR: /home/mornye/.mornye
+      MORNYE_ANIMATED_ARTWORKS_ENABLED: "0"
+      MORNYE_ANIMATED_ARTWORKS_API_URL: https://artwork.m8tec.top
+      MORNYE_PROGRESS_BARS: "0"
     volumes:
-      # Database, extensions, sessions, settings and cache.
-      - ${APP_DATA_DIR}/data/mornye:/home/mornye/.mornye
       # Same music folder the Mornye desktop app reads: Files -> Downloads -> music.
       - ${UMBREL_ROOT}/data/storage/downloads/music:/app/downloads
+      # Database, extensions, sessions, web users, settings and cache.
+      - ${APP_DATA_DIR}/data/mornye:/home/mornye/.mornye
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
