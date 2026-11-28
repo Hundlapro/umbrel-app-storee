@@ -4,7 +4,7 @@ name: Mornye Python
 tagline: Music metadata, library and downloads in a web interface
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: Media
-version: "2.2.4"
+version: "2.2.6"
 port: 8475
 description: >-
   The web interface (--web mode) of Mornye Python: resolve track metadata,
@@ -27,7 +27,7 @@ repo: https://github.com/mornyeapp/Mornye-Python
 support: https://github.com/mornyeapp/Mornye-Python/issues
 gallery: []
 releaseNotes: >-
-  Mornye Python v2.2.4, official image pinned by digest.
+  Mornye Python v2.2.6, official image pinned by digest. Genius added as a lyrics source.
 dependencies: []
 path: ""
 defaultUsername: ""

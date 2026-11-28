@@ -8,7 +8,7 @@ services:
       APP_PORT: 8000
 
   web:
-    image: ghcr.io/mornyeapp/mornye-python:sha-f7a6a97@sha256:5b6db717e9361c8c9266cbabc4167d3862f248453bb5aaf9ce5390a6b58227b3
+    image: ghcr.io/mornyeapp/mornye-python:sha-dcfa16a@sha256:e0dda6d12d9bf8db52e3ded4f3b2fc45fbaa3d2889bf9eb303363593fe7192e7
     command: ["--web", "--host", "0.0.0.0", "--port", "8000"]
     # Root only long enough for the entrypoint to hand the data and music
     # folders to PUID:PGID, then it drops privileges for good.
@@ -28,6 +28,9 @@ services:
       # Nothing is bundled: add your own extension registry URL(s) here
       # (comma-separated) or in the web settings.
       MORNYE_REGISTRIES: ""
+      # Lyrics sources in order (default; a choice saved in the web settings wins).
+      # Genius is built in and fills in plain lyrics the synced catalogues miss.
+      MORNYE_LYRICS_PROVIDERS: "apple,binilyrics,lrclib,genius"
     volumes:
       # Database, extensions, sessions, settings and cache.
       - ${APP_DATA_DIR}/data/mornye:/home/mornye/.mornye
