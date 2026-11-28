@@ -7,3 +7,5 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
 - `homelab-mornye-python` — [Mornye Python](https://github.com/mornyeapp/Mornye-Python) in `--web` mode,
   using the project's own published image (pinned by digest).
 - `homelab-firefox` — Firefox browser (linuxserver/firefox, same image as Umbrel's official app).
+- `homelab-mornye` — [Mornye](https://github.com/mornyeapp/Mornye) desktop music player, streamed to the
+  browser on the Selkies base (`images/mornye/`, built by `.github/workflows/build-mornye.yml`).
