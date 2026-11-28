@@ -3,7 +3,7 @@ id: homelab-mornye-python
 name: Mornye Python
 tagline: Music metadata, library and downloads in a web interface
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
-category: Media
+category: media
 version: "2.2.6"
 port: 8475
 description: >-
@@ -21,7 +21,7 @@ description: >-
   the terms of the services involved and your local law.
 developer: Mornye
 website: https://python.mornye.com/
-submitter: Homelab
+submitter: Hundlapro
 submission: https://github.com/mornyeapp/Mornye-Python
 repo: https://github.com/mornyeapp/Mornye-Python
 support: https://github.com/mornyeapp/Mornye-Python/issues

@@ -3,7 +3,7 @@ id: homelab-gods-eye-view
 name: God's Eye View
 tagline: Live open-source spatial intelligence on a 3D globe
 icon: https://raw.githubusercontent.com/bilawalsidhu/gods-eye-view/84ca483a8de5e5228e343fd38be0724c9dde2e45/public/logo.svg
-category: Networking
+category: networking
 version: "84ca483"
 port: 8473
 description: >-
@@ -17,7 +17,7 @@ description: >-
   docker-compose.yml.
 developer: Bilawal Sidhu
 website: https://godseyeview.ai
-submitter: Homelab
+submitter: Hundlapro
 submission: https://github.com/bilawalsidhu/gods-eye-view
 repo: https://github.com/bilawalsidhu/gods-eye-view
 support: https://github.com/bilawalsidhu/gods-eye-view/issues

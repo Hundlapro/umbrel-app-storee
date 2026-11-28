@@ -3,7 +3,7 @@ id: homelab-mornye
 name: Mornye
 tagline: Music player for your own library, in the browser
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
-category: Media
+category: media
 version: "5.4.5"
 port: 8474
 description: >-
@@ -17,7 +17,7 @@ description: >-
   HTTP servers.
 developer: Mornye
 website: https://github.com/mornyeapp/Mornye
-submitter: Homelab
+submitter: Hundlapro
 submission: https://github.com/mornyeapp/Mornye-Desktop
 repo: https://github.com/mornyeapp/Mornye
 support: https://github.com/mornyeapp/Mornye-Desktop/issues
