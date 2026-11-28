@@ -1,0 +1,30 @@
+#!/usr/bin/with-contenv bash
+# Brings installs that were set up before Chromium was added up to date.
+# The base copies autostart and menu.xml only on first run, and restores
+# menu.xml from menu.xml.bak on every start, so both need replacing here.
+
+if [[ "${PIXELFLUX_WAYLAND,,}" == "true" ]]; then
+  CONF_DIR="$HOME/.config/labwc"
+  DEF_AUTOSTART="/defaults/autostart_wayland"
+  DEF_MENU="/defaults/menu_wayland.xml"
+else
+  CONF_DIR="$HOME/.config/openbox"
+  DEF_AUTOSTART="/defaults/autostart"
+  DEF_MENU="/defaults/menu.xml"
+fi
+mkdir -p "$CONF_DIR"
+
+# Replace the autostart only if it is still the old untouched default.
+if [[ ! -f "$CONF_DIR/autostart" ]] || [[ "$(tr -d '[:space:]' < "$CONF_DIR/autostart")" == "mornye-app" ]]; then
+  echo "[mornye] Installing autostart with Mornye and Chromium"
+  cp "$DEF_AUTOSTART" "$CONF_DIR/autostart"
+fi
+
+# The menu is ours; keep it (and the base's backup copy) current.
+if ! grep -q '/usr/bin/chromium' "$CONF_DIR/menu.xml" 2>/dev/null; then
+  echo "[mornye] Installing desktop menu with Mornye and Chromium"
+  cp "$DEF_MENU" "$CONF_DIR/menu.xml"
+  cp "$DEF_MENU" "$CONF_DIR/menu.xml.bak"
+fi
+
+chown -R abc:abc "$HOME/.config"
