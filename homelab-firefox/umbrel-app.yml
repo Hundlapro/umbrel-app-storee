@@ -2,16 +2,18 @@ manifestVersion: 1
 id: homelab-firefox
 category: networking
 name: Firefox
-version: "161.0"
+version: "161.0-1"
 tagline: Firefox in your browser, running on your Umbrel
 icon: https://getumbrel.github.io/umbrel-apps-gallery/firefox/icon.svg
 description: >-
   A full Firefox browser that runs on your Umbrel and streams to a browser
-  tab. Bookmarks, logins and history stay in this app's data folder.
+  tab. Bookmarks, logins and history stay in this app's data folder. Downloads
+  are saved straight to Files -> Downloads on your Umbrel.
 
 
   Same image as the Firefox app in the official Umbrel App Store.
 releaseNotes: >-
+  Downloads now go straight to Files -> Downloads on your Umbrel.
   Firefox 161.0 (linuxserver/firefox ls140). Firefox requires HTTPS; umbrelOS
   opens the app over HTTPS automatically.
 developer: Mozilla Foundation

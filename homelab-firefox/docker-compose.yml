@@ -16,4 +16,7 @@ services:
       - PGID=1000
     volumes:
       - ${APP_DATA_DIR}/data/config:/config
+      # Firefox saves to /config/Downloads: map it to Umbrel's Files -> Downloads,
+      # so files you download (e.g. .lrc lyrics) land next to your music.
+      - ${UMBREL_ROOT}/data/storage/downloads:/config/Downloads
     shm_size: "1gb"
