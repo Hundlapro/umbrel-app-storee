@@ -1,4 +1,0 @@
-# Chromium inside the Mornye container. Docker's default seccomp profile
-# blocks Chromium's own sandbox, so it runs with --no-sandbox (as the
-# linuxserver Chromium image does when the container is not privileged).
-export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --no-sandbox --test-type --password-store=basic --ozone-platform-hint=auto --no-first-run"

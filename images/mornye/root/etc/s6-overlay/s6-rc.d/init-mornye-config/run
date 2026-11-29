@@ -1,7 +1,9 @@
 #!/usr/bin/with-contenv bash
-# Brings installs that were set up before Chromium was added up to date.
-# The base copies autostart and menu.xml only on first run, and restores
-# menu.xml from menu.xml.bak on every start, so both need replacing here.
+# Keeps the desktop autostart and menu in line with this image for installs
+# that were set up by an earlier version (Chromium was added in 5.4.5-1 and
+# removed again in 5.4.5-3). The base copies autostart and menu.xml only on
+# first run, and restores menu.xml from menu.xml.bak on every start, so both
+# need replacing here.
 
 if [[ "${PIXELFLUX_WAYLAND,,}" == "true" ]]; then
   CONF_DIR="$HOME/.config/labwc"
@@ -14,17 +16,19 @@ else
 fi
 mkdir -p "$CONF_DIR"
 
-# Replace the autostart only if it is still the old untouched default.
-if [[ ! -f "$CONF_DIR/autostart" ]] || [[ "$(tr -d '[:space:]' < "$CONF_DIR/autostart")" == "mornye-app" ]]; then
-  echo "[mornye] Installing autostart with Mornye and Chromium"
+# Replace the autostart only if it is one of our untouched defaults.
+current="$(tr -d '[:space:]' < "$CONF_DIR/autostart" 2>/dev/null)"
+if [[ "$current" == "chromium&mornye-app" ]]; then
+  echo "[mornye] Removing Chromium from autostart"
   cp "$DEF_AUTOSTART" "$CONF_DIR/autostart"
 fi
 
 # The menu is ours; keep it (and the base's backup copy) current.
-if ! grep -q '/usr/bin/chromium' "$CONF_DIR/menu.xml" 2>/dev/null; then
-  echo "[mornye] Installing desktop menu with Mornye and Chromium"
-  cp "$DEF_MENU" "$CONF_DIR/menu.xml"
-  cp "$DEF_MENU" "$CONF_DIR/menu.xml.bak"
-fi
+for f in "$CONF_DIR/menu.xml" "$CONF_DIR/menu.xml.bak"; do
+  if [[ ! -f "$f" ]] || ! grep -q '/usr/local/bin/mornye-app' "$f" || grep -q '/usr/bin/chromium' "$f"; then
+    echo "[mornye] Installing desktop menu ($f)"
+    cp "$DEF_MENU" "$f"
+  fi
+done
 
 chown -R abc:abc "$HOME/.config"

@@ -4,7 +4,7 @@ name: Mornye
 tagline: Music player for your own library, in the browser
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: media
-version: "5.4.5-2"
+version: "5.4.5-3"
 port: 8474
 description: >-
   Mornye is a desktop music player for your personal library, built with
@@ -17,9 +17,8 @@ description: >-
   HTTP servers.
 
 
-  A Chromium browser runs next to Mornye in the same desktop. Both are
-  normal windows you can move and resize; right-click the desktop to reopen
-  either one. Chromium saves downloads to the same music folder.
+  Mornye opens as a normal window you can move and resize; right-click the
+  desktop to reopen it.
 developer: Mornye
 website: https://github.com/mornyeapp/Mornye
 submitter: Hundlapro
@@ -30,9 +29,8 @@ gallery:
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-dark.png
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-light.png
 releaseNotes: >-
-  Links you open in Mornye now open in the Chromium window next to it.
-  Chromium runs beside Mornye as a movable window; right-click the desktop
-  to reopen either one. Chromium downloads go to the music folder.
+  Chromium removed again. Mornye keeps its movable window and the desktop
+  right-click menu.
 dependencies: []
 path: ""
 defaultUsername: ""

@@ -26,8 +26,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   libsecret-1-0 gnome-keyring libwayland-client0 libwayland-egl1 \
   libgl1-mesa-dri libegl1 libgles2 \
   libasound2-plugins pulseaudio-utils \
-  xdg-utils xdg-desktop-portal-gtk zenity \
-  chromium chromium-l10n
+  xdg-utils xdg-desktop-portal-gtk zenity
 dpkg-deb -x "$DEB" /
 ldconfig
 

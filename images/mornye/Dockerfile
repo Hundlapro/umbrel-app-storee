@@ -5,15 +5,14 @@ FROM ghcr.io/linuxserver/baseimage-selkies:debiantrixie@sha256:793fc3628ad6e089a
 ARG MORNYE_VERSION=v5.4.5
 # Bump when the image changes but Mornye does not; the workflow tags
 # the image <MORNYE_VERSION>-r<IMAGE_REV> (see build-mornye.yml).
-ARG IMAGE_REV=2
+ARG IMAGE_REV=3
 
-# Mornye and Chromium share one desktop as two windows with title bars.
+# Windows get title bars and are not maximized, so they can be moved.
 # NO_DECOR must stay unset (the base checks only whether it exists);
-# NO_FULL stops labwc from maximizing every window, so they can be moved.
+# NO_FULL stops labwc from maximizing every window.
 ENV TITLE=Mornye \
     NO_GAMEPAD=true \
     NO_FULL=true \
-    BROWSER=chromium \
     PIXELFLUX_WAYLAND=true
 
 COPY install-mornye.sh /tmp/install-mornye.sh
