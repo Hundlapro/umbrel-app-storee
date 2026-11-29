@@ -4,7 +4,7 @@ name: Mornye Python
 tagline: Music metadata, library and downloads in a web interface
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: media
-version: "2.2.6-1"
+version: "2.2.6-2"
 port: 8475
 description: >-
   The web interface (--web mode) of Mornye Python: resolve track metadata,
@@ -19,6 +19,11 @@ description: >-
   Mornye ships with no download providers and no extension source. Anything
   you install from a registry of your choosing is your responsibility; check
   the terms of the services involved and your local law.
+
+
+  To watch the browser Mornye uses for Turnstile challenges, open
+  http://<your-umbrel>:8477/vnc.html (password: the first 8 characters of
+  this app's password). It is empty except while a challenge is solved.
 developer: Mornye
 website: https://python.mornye.com/
 submitter: Hundlapro
@@ -27,8 +32,8 @@ repo: https://github.com/mornyeapp/Mornye-Python
 support: https://github.com/mornyeapp/Mornye-Python/issues
 gallery: []
 releaseNotes: >-
-  Set up again from upstream's docker-compose.example.yml: official v2.2.6 image, upstream defaults (lyrics sources, animated artwork off), health check.
+  Live view of the Turnstile browser: open http://<your-umbrel>:8477/vnc.html and log in with the first 8 characters of this app's password. The browser only appears while a download solves a Turnstile challenge.
 dependencies: []
 path: ""
 defaultUsername: ""
-defaultPassword: ""
+deterministicPassword: true

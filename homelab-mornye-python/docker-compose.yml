@@ -15,6 +15,32 @@ services:
     # Official image, ghcr.io/mornyeapp/mornye-python:latest (v2.2.6),
     # pinned by digest.
     image: ghcr.io/mornyeapp/mornye-python:sha-dcfa16a@sha256:e0dda6d12d9bf8db52e3ded4f3b2fc45fbaa3d2889bf9eb303363593fe7192e7
+    # Live view of the Turnstile browser. In --web mode upstream starts no
+    # display; its solver brings Xvfb up only while it solves a challenge.
+    # This wrapper starts Xvfb on :99 first (the solver uses a display that
+    # is already live) plus x11vnc and noVNC, all as PUID:PGID, then hands
+    # over to the image's own entrypoint unchanged.
+    # Watch it at http://<umbrel>:8477/vnc.html with this app's password.
+    entrypoint:
+      - /usr/bin/tini
+      - --
+      - /bin/sh
+      - -c
+      - |
+        drop="setpriv --reuid $${PUID:-1000} --regid $${PGID:-1000} --clear-groups"
+        rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+        mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
+        $$drop Xvfb :99 -screen 0 1280x900x24 -ac +extension GLX +render -noreset >/dev/null 2>&1 &
+        for i in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.5; done
+        $$drop fluxbox -display :99 >/dev/null 2>&1 &
+        if [ -n "$$X11VNC_PASSWORD" ]; then
+          $$drop x11vnc -display :99 -forever -shared -localhost -rfbport 5900 -passwd "$$X11VNC_PASSWORD" -bg -quiet -o /dev/null
+          $$drop websockify --web=/usr/share/novnc 6080 localhost:5900 >/dev/null 2>&1 &
+        else
+          echo "mornye-vnc: no X11VNC_PASSWORD, live view not started" >&2
+        fi
+        exec /usr/local/bin/docker-entrypoint.sh "$$@"
+      - mornye-vnc
     command: ["--web", "--host", "0.0.0.0", "--port", "8000"]
     # Upstream's root-assisted variant: Umbrel creates the data folders as
     # root, so the entrypoint hands them to PUID:PGID and drops to that user.
@@ -23,11 +49,16 @@ services:
     # A download can hit a Turnstile challenge, which launches a real
     # Chromium; it crashes on Docker's default 64 MB /dev/shm.
     shm_size: "1gb"
-    # No ports: published on purpose. Reachable only through Umbrel's
-    # app_proxy, which puts the Umbrel login in front of it.
+    # The web interface (8000) is not published: it is reachable only
+    # through Umbrel's app_proxy, which puts the Umbrel login in front of it.
+    # The noVNC view is published on 8477 and protected by the VNC password
+    # (Umbrel shows it as this app's password; VNC uses its first 8 chars).
+    ports:
+      - "8477:6080"
     environment:
       PUID: "1000"
       PGID: "1000"
+      X11VNC_PASSWORD: $APP_PASSWORD
       # Comma-separated registry JSON URLs. Nothing is bundled upstream;
       # add your own here or in the web settings.
       MORNYE_REGISTRIES: ""
