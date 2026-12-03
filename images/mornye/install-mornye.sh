@@ -1,18 +1,16 @@
 #!/bin/bash
 set -euxo pipefail
 VER="$1"
+# Expected SHA-256 of the .deb, pinned in the Dockerfile. Required: the
+# build stops if it is missing or the download does not match it.
+SHA="${2:?usage: install-mornye.sh <version> <sha256 of the amd64 .deb>}"
 DEB="Mornye-${VER}-linux-amd64.deb"
 BASE="https://github.com/mornyeapp/Mornye-Desktop/releases/download/${VER}"
 
 apt-get update
 cd /tmp
 curl -fsSL -o "$DEB" "$BASE/$DEB"
-curl -fsSL -o SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || true
-if grep -q "$DEB" SHA256SUMS.txt 2>/dev/null; then
-  grep "$DEB" SHA256SUMS.txt | sha256sum -c -
-else
-  echo "WARNING: $DEB not listed in SHA256SUMS.txt"
-fi
+echo "${SHA}  ${DEB}" | sha256sum -c -
 
 # The .deb pins libc6 (<< 2.36), an artefact of being built on Ubuntu 22.04.
 # glibc is backwards compatible, so install the runtime libraries it lists

@@ -20,7 +20,8 @@ services:
     # This wrapper starts Xvfb on :99 first (the solver uses a display that
     # is already live) plus x11vnc and noVNC, all as PUID:PGID, then hands
     # over to the image's own entrypoint unchanged.
-    # Watch it at http://<umbrel>:8477/vnc.html with this app's password.
+    # Watch it at https://<umbrel>:8477/vnc.html: browser login "mornye" with
+    # this app's full password, then the VNC password (its first 8 chars).
     entrypoint:
       - /usr/bin/tini
       - --
@@ -34,8 +35,19 @@ services:
         for i in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.5; done
         $$drop fluxbox -display :99 >/dev/null 2>&1 &
         if [ -n "$$X11VNC_PASSWORD" ]; then
+          # Self-signed TLS certificate for the live view, made once and kept
+          # in the app's data folder (so the browser warning comes only once).
+          tls="$${HOME:-/home/mornye}/.mornye/novnc-tls"
+          if [ ! -s "$$tls/cert.pem" ] || [ ! -s "$$tls/key.pem" ]; then
+            mkdir -p "$$tls"
+            openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=mornye-vnc -keyout "$$tls/key.pem" -out "$$tls/cert.pem" >/dev/null 2>&1
+          fi
+          chown -R "$${PUID:-1000}:$${PGID:-1000}" "$$tls"
+          chmod 700 "$$tls" && chmod 600 "$$tls/key.pem"
           $$drop x11vnc -display :99 -forever -shared -localhost -rfbport 5900 -passwd "$$X11VNC_PASSWORD" -bg -quiet -o /dev/null
-          $$drop websockify --web=/usr/share/novnc 6080 localhost:5900 >/dev/null 2>&1 &
+          # HTTPS only, and a browser login (user "mornye", the full app
+          # password) in front of both the noVNC page and its WebSocket.
+          $$drop websockify --web=/usr/share/novnc --cert="$$tls/cert.pem" --key="$$tls/key.pem" --ssl-only --web-auth --auth-plugin=BasicHTTPAuth --auth-source="mornye:$$X11VNC_PASSWORD" 6080 localhost:5900 >/dev/null 2>&1 &
         else
           echo "mornye-vnc: no X11VNC_PASSWORD, live view not started" >&2
         fi
@@ -51,8 +63,9 @@ services:
     shm_size: "1gb"
     # The web interface (8000) is not published: it is reachable only
     # through Umbrel's app_proxy, which puts the Umbrel login in front of it.
-    # The noVNC view is published on 8477 and protected by the VNC password
-    # (Umbrel shows it as this app's password; VNC uses its first 8 chars).
+    # The noVNC view is published on 8477, HTTPS only, behind a browser login
+    # (user "mornye", this app's full password) and the VNC password (its
+    # first 8 chars). Do not forward this port to the internet.
     ports:
       - "8477:6080"
     environment:
