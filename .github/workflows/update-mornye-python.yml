@@ -1,0 +1,131 @@
+name: Update Mornye Python
+
+# Checks every day for a new Mornye Python release. When there is one and its
+# official image is published, opens a pull request that pins that image (by
+# digest) and bumps the app version, so umbrelOS offers the update once the
+# pull request is merged. Nothing changes on main without that merge.
+
+on:
+  schedule:
+    - cron: "23 5 * * *" # daily, 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-mornye-python
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: mornyeapp/Mornye-Python
+      IMAGE: mornyeapp/mornye-python
+      COMPOSE: homelab-mornye-python/docker-compose.yml
+      MANIFEST: homelab-mornye-python/umbrel-app.yml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the latest release and its image
+        id: up
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)"
+          sha="$(gh api "repos/$UPSTREAM/commits/$tag" --jq .sha)"
+          img_tag="sha-${sha:0:7}"
+
+          token="$(curl -fsS "https://ghcr.io/token?scope=repository:$IMAGE:pull" | jq -r .token)"
+          accept='application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
+          digest="$(curl -sSI -H "Authorization: Bearer $token" -H "Accept: $accept" \
+            "https://ghcr.io/v2/$IMAGE/manifests/$img_tag" \
+            | tr -d '\r' | awk 'tolower($1)=="docker-content-digest:"{print $2}')"
+
+          if [ -z "$digest" ]; then
+            echo "::notice::$tag: image $img_tag is not published yet, trying again tomorrow."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if grep -q "$digest" "$COMPOSE"; then
+            echo "Already on $tag ($img_tag)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          branch="update/mornye-python-$tag"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Branch $branch exists already; its pull request is waiting for you."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          # The live-view wrapper in the compose file relies on these; report
+          # in the pull request if a release changes them.
+          index="$(curl -fsS -H "Authorization: Bearer $token" -H "Accept: $accept" "https://ghcr.io/v2/$IMAGE/manifests/$digest")"
+          amd64="$(echo "$index" | jq -r '[.manifests[]? | select(.platform.architecture=="amd64")][0].digest // empty')"
+          if [ -n "$amd64" ]; then
+            manifest="$(curl -fsS -H "Authorization: Bearer $token" -H "Accept: $accept" "https://ghcr.io/v2/$IMAGE/manifests/$amd64")"
+          else
+            manifest="$index"
+          fi
+          config="$(curl -fsSL -H "Authorization: Bearer $token" "https://ghcr.io/v2/$IMAGE/blobs/$(echo "$manifest" | jq -r .config.digest)")"
+          entry="$(echo "$config" | jq -c .config.Entrypoint)"
+          history="$(echo "$config" | jq -r '.history[].created_by')"
+          checks=""
+          if [ "$entry" = '["/usr/bin/tini","--","/usr/local/bin/docker-entrypoint.sh"]' ]; then
+            checks+="- ✅ Entrypoint unchanged ($entry)"$'\n'
+          else
+            checks+="- ⚠️ Entrypoint changed to \`$entry\`: check the wrapper in docker-compose.yml before merging"$'\n'
+          fi
+          for pkg in tini xvfb fluxbox x11vnc novnc websockify; do
+            if echo "$history" | grep -qw "$pkg"; then
+              checks+="- ✅ \`$pkg\` still installed"$'\n'
+            else
+              checks+="- ⚠️ \`$pkg\` not found in the image build: the live view may not start"$'\n'
+            fi
+          done
+
+          {
+            echo "skip=false"
+            echo "tag=$tag"
+            echo "img_tag=$img_tag"
+            echo "digest=$digest"
+            echo "branch=$branch"
+            echo "checks<<EOF"; printf '%s' "$checks"; echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open a pull request
+        if: steps.up.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.up.outputs.tag }}
+          IMG_TAG: ${{ steps.up.outputs.img_tag }}
+          DIGEST: ${{ steps.up.outputs.digest }}
+          BRANCH: ${{ steps.up.outputs.branch }}
+          CHECKS: ${{ steps.up.outputs.checks }}
+        run: |
+          set -euo pipefail
+          sed -i -E "s#(image: ghcr\.io/$IMAGE):[^@ ]+@sha256:[0-9a-f]+#\1:$IMG_TAG@$DIGEST#" "$COMPOSE"
+          sed -i -E "s#(Official image of the )v[^ ]+( release)#\1$TAG\2#" "$COMPOSE"
+          sed -i -E "s#^version: \".*\"#version: \"${TAG#v}-1\"#" "$MANIFEST"
+          notes="  Mornye Python $TAG. Changes: https://github.com/$UPSTREAM/releases/tag/$TAG"
+          awk -v n="$notes" 'skip && /^  /{next} {skip=0} /^releaseNotes: >-$/{print; print n; skip=1; next} {print}' \
+            "$MANIFEST" > "$MANIFEST.new" && mv "$MANIFEST.new" "$MANIFEST"
+          grep -q "$DIGEST" "$COMPOSE"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git commit -am "Update Mornye Python to $TAG"
+          git push origin "$BRANCH"
+
+          cat > /tmp/body.md <<EOF
+          Mornye Python **$TAG** is out: https://github.com/$UPSTREAM/releases/tag/$TAG
+
+          This pins the official image \`ghcr.io/$IMAGE:$IMG_TAG\` by digest
+          (\`$DIGEST\`) and sets the app version to \`${TAG#v}-1\`.
+
+          Checks against the live-view wrapper:
+          $CHECKS
+          After merging, update **Mornye Python** in the umbrelOS App Store.
+          EOF
+          sed -i 's/^          //' /tmp/body.md
+          gh pr create --base main --head "$BRANCH" --title "Update Mornye Python to $TAG" --body-file /tmp/body.md
