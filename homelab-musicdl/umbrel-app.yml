@@ -4,7 +4,7 @@ name: musicdl (Soundtrack)
 tagline: Search, play and download music in your browser
 icon: https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/docs/logo.png
 category: media
-version: "2.14.2-7f7ec14-p2"
+version: "2.14.2-7f7ec14-p3"
 port: 8478
 description: >-
   musicdl with its official web interface "Soundtrack": search music, play it
@@ -15,13 +15,12 @@ description: >-
   next to the rest of your music library.
 
 
-  The web interface searches 19 sources: Migu (on by default), NetEase
-  Cloud Music, Kuwo, QQ Music, YouTube Music, SoundCloud, Jamendo, Free
-  Music Archive, Bilibili, Kugou, JOOX, JioSaavn, Qianqian, 5sing,
-  StreetVoice, Bodian, Soda Music, Suno and OpenGameArt. Pick them per
-  search. Some may return nothing from your region, and tracks without a
-  direct link (such as YouTube) can be downloaded but not played in the
-  browser.
+  The web interface searches 18 sources: Migu (on by default), NetEase
+  Cloud Music, Kuwo, QQ Music, YouTube Music, Jamendo, Free Music Archive,
+  Bilibili, Kugou, JOOX, JioSaavn, Qianqian, 5sing, StreetVoice, Bodian,
+  Soda Music, Suno and OpenGameArt. Pick them per search. Some may return
+  nothing from your region, and tracks without a direct link (such as
+  YouTube) can be downloaded but not played in the browser.
 
 
   musicdl is licensed for noncommercial use only (PolyForm Noncommercial
@@ -36,8 +35,9 @@ support: https://github.com/CharlesPikachu/musicdl/issues
 gallery:
   - https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/examples/claudeai-modern-web-music-player/screenshot.png
 releaseNotes: >-
-  The web interface now offers 19 music sources instead of 4, including
-  YouTube Music, SoundCloud, Jamendo and Free Music Archive.
+  Fixes searching: before, every search returned no results. The web
+  interface now offers 18 music sources instead of 4, including YouTube
+  Music, Jamendo and Free Music Archive.
 dependencies: []
 path: ""
 defaultUsername: ""
