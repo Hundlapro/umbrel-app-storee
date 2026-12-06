@@ -11,6 +11,6 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   browser on the Selkies base (`images/mornye/`, built by `.github/workflows/build-mornye.yml`).
 - `homelab-couchdb` — [Apache CouchDB](https://couchdb.apache.org) as the sync server for the Obsidian
   plugin [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync). Preconfigured in
-  `homelab-couchdb/livesync.ini` (login required, CORS for Obsidian, size limits). Log in as
+  `homelab-couchdb/docker-compose.yml` (login required, CORS for Obsidian, size limits). Log in as
   `admin` with the app's password from umbrelOS; Umbrel's own login is off so Obsidian can connect.
   Phones need HTTPS, e.g. through `tailscale serve`.

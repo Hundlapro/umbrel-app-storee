@@ -4,7 +4,7 @@ name: CouchDB (Obsidian LiveSync)
 tagline: Sync server for Obsidian with the Self-hosted LiveSync plugin
 icon: https://raw.githubusercontent.com/docker-library/docs/master/couchdb/logo.png
 category: developer
-version: "3.5.3-3"
+version: "3.5.3-4"
 port: 5984
 description: >-
   Apache CouchDB, set up as the server for the Obsidian plugin Self-hosted
@@ -33,7 +33,7 @@ repo: https://github.com/apache/couchdb
 support: https://github.com/vrtmrz/obsidian-livesync
 gallery: []
 releaseNotes: >-
-  Settings file moved to the app folder root so app updates apply it; sets one copy per database ([cluster] n = 1).
+  LiveSync settings now live in the compose file, so app updates apply them; one copy per database ([cluster] n = 1).
 dependencies: []
 path: ""
 defaultUsername: admin
