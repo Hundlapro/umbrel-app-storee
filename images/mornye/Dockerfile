@@ -2,11 +2,11 @@
 # the same base Umbrel's own Obsidian app uses.
 FROM ghcr.io/linuxserver/baseimage-selkies:debiantrixie@sha256:793fc3628ad6e089aecfd9f862de3ad5d9df05f1db783363c812f77d6541ccc3
 
-ARG MORNYE_VERSION=v5.5.0
+ARG MORNYE_VERSION=v5.5.1
 # SHA-256 of Mornye-<MORNYE_VERSION>-linux-amd64.deb, from SHA256SUMS.txt
 # of that release. Update it together with MORNYE_VERSION; the build fails
 # if the download does not match.
-ARG MORNYE_SHA256=b5b27bd3eb5bc515f9b269aff17dc914dc0e8d7bb5c006b87ea72f6bc4943670
+ARG MORNYE_SHA256=07bff3758bcb20bd91c1f19b67bbfea11fe874f4462d7d41d174d5ced7c50578
 # Bump when the image changes but Mornye does not; the workflow tags
 # the image <MORNYE_VERSION>-r<IMAGE_REV> (see build-mornye.yml).
 ARG IMAGE_REV=1
