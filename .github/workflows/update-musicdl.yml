@@ -43,11 +43,13 @@ jobs:
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Unexpected commit '$commit'"; exit 1; }
           cur_ver="$(grep -m1 '^ARG MUSICDL_VERSION=' "$DOCKERFILE" | cut -d= -f2)"
           cur_commit="$(grep -m1 '^ARG WEBUI_COMMIT=' "$DOCKERFILE" | cut -d= -f2)"
+          rev="$(grep -m1 '^ARG PATCH_REV=' "$DOCKERFILE" | cut -d= -f2)"
+          [[ "$rev" =~ ^[0-9]+$ ]] || { echo "::error::Unexpected PATCH_REV '$rev'"; exit 1; }
           if [ "$ver" = "$cur_ver" ] && [ "$commit" = "$cur_commit" ]; then
             echo "Already on musicdl $ver, web UI ${commit:0:7}."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          tag="$ver-${commit:0:7}"
+          tag="$ver-${commit:0:7}-p$rev"
           branch="update/musicdl-$tag"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
             echo "::warning::Branch $branch exists already: an earlier run did not finish. Merge or close its pull request."
@@ -58,7 +60,7 @@ jobs:
             echo "ver=$ver"
             echo "commit=$commit"
             echo "tag=$tag"
-            echo "current=$cur_ver-${cur_commit:0:7}"
+            echo "current=$cur_ver-${cur_commit:0:7}-p$rev"
             echo "branch=$branch"
             echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/musicdl"
           } >> "$GITHUB_OUTPUT"
@@ -126,7 +128,7 @@ jobs:
 
           - musicdl \`$VER\` from PyPI: https://pypi.org/project/musicdl/$VER/
           - Web UI from upstream commit \`$COMMIT\`: https://github.com/$UPSTREAM/tree/$COMMIT/$WEBUI_PATH
-          - ✅ The image built and was pushed in this run, and the web UI imports.
+          - ✅ The image built and was pushed in this run; the patched web UI imports and lists its sources.
           - App version \`$TAG\`, image \`musicdl:$TAG\`.
 
           Merged automatically. Update **musicdl** in the umbrelOS App Store once it shows the update.

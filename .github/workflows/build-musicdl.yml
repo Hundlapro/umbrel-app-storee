@@ -29,7 +29,8 @@ jobs:
           echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/musicdl" >> "$GITHUB_OUTPUT"
           ver="$(grep -m1 '^ARG MUSICDL_VERSION=' images/musicdl/Dockerfile | cut -d= -f2)"
           commit="$(grep -m1 '^ARG WEBUI_COMMIT=' images/musicdl/Dockerfile | cut -d= -f2)"
-          echo "tag=${ver}-${commit:0:7}" >> "$GITHUB_OUTPUT"
+          rev="$(grep -m1 '^ARG PATCH_REV=' images/musicdl/Dockerfile | cut -d= -f2)"
+          echo "tag=${ver}-${commit:0:7}-p${rev}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: images/musicdl
