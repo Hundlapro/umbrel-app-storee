@@ -3,12 +3,13 @@
 1. Offer more musicdl sources than the four Chinese ones upstream lists.
    Left out on purpose: sources that need a paid account or that strip
    copy protection (Spotify, Deezer, TIDAL, Qobuz, Apple Music), sources
-   that need the N_m3u8DL-RE binary for every download (MOOV), and the
+   that need the N_m3u8DL-RE binary for downloads (MOOV, SoundCloud), and the
    third-party mirror sites.
 2. Build one musicdl client per source, lazily, so a source that fails to
    start only breaks itself instead of the whole search.
 3. Download tracks whose URL is not a plain http link (YouTube streams,
    HLS playlists) through musicdl's own downloader.
+4. Fix searching with the PyPI release (see 2b) and log search errors.
 
 Every replacement checks that the upstream text is still there, so a change
 upstream fails the build instead of producing a silently broken image.
@@ -33,7 +34,6 @@ SOURCES = [
     ("KuwoMusicClient", "Kuwo", "Kuwo"),
     ("QQMusicClient", "QQ Music", "QQ"),
     ("YouTubeMusicClient", "YouTube Music", "YouTube"),
-    ("SoundCloudMusicClient", "SoundCloud", "SoundCloud"),
     ("JamendoMusicClient", "Jamendo", "Jamendo"),
     ("FMAMusicClient", "Free Music Archive", "FMA"),
     ("BilibiliMusicClient", "Bilibili", "Bilibili"),
@@ -88,6 +88,34 @@ replace(
             return self._mc[source]""",
 )
 
+# 2b. The web UI calls musicdl's internal _search/_download with keyword
+#     arguments newer than the PyPI release (e.g. progress_id), so every
+#     search failed silently. Call them through _call, which drops keyword
+#     arguments the installed musicdl does not accept.
+replace(
+    """        client._search(keyword=keyword, search_url=url, request_overrides={},
+                        song_infos=bucket, progress=progress, progress_id=0)
+    except Exception:
+        pass""",
+    """        _call(client._search, keyword=keyword, search_url=url, request_overrides={},
+              song_infos=bucket, progress=progress, progress_id=0)
+    except Exception as err:
+        print(f'search error ({type(client).__name__}): {err!r}', flush=True)
+
+
+def _call(fn, **kwargs):
+    '''Call fn, dropping keyword arguments it does not accept.'''
+    for _ in range(len(kwargs) + 1):
+        try:
+            return fn(**kwargs)
+        except TypeError as err:
+            m = re.search(r"unexpected keyword argument '(\\w+)'", str(err))
+            if not m or m.group(1) not in kwargs:
+                raise
+            kwargs.pop(m.group(1))
+    return fn(**kwargs)""",
+)
+
 # 3. native download for non-http URLs
 replace(
     """    if not isinstance(url, str) or not url.startswith('http'):
@@ -95,11 +123,16 @@ replace(
         return
 
     source = entry['source']""",
-    """    if not isinstance(url, str) or not url.startswith('http'):
+    """    hls = 'm3u8' in str(url).lower() or str(getattr(song, 'file_size', '')).upper() == 'HLS'
+    if not isinstance(url, str) or not url.startswith('http') or hls:
         _native_download(download_id, entry)
         return
 
     source = entry['source']""",
+)
+replace(
+    """                total = int(getattr(song, 'file_size_bytes', 0) or 0)""",
+    """                total = int(getattr(song, 'file_size_bytes', 0) or 0) if str(getattr(song, 'file_size_bytes', 0) or 0).isdigit() else 0""",
 )
 replace(
     """def _set_dl(download_id, **fields):""",
@@ -116,8 +149,8 @@ replace(
         song.work_dir, song._save_path = sub, os.path.join(sub, fname)
         _set_dl(download_id, status='downloading', total=0, downloaded=0, name=fname, path=song._save_path)
         done = []
-        MANAGER.client(source)._download(song_info=song, request_overrides={}, downloaded_song_infos=done,
-                                         progress=_NullProgress(), song_progress_id=0, auto_supplement_song=False)
+        _call(MANAGER.client(source)._download, song_info=song, request_overrides={}, downloaded_song_infos=done,
+              progress=_NullProgress(), song_progress_id=0, auto_supplement_song=False)
         if not done or not os.path.exists(done[0].save_path):
             raise RuntimeError('musicdl could not download this track')
         path = done[0].save_path

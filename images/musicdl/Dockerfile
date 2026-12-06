@@ -10,7 +10,7 @@ ARG MUSICDL_VERSION=2.14.2
 ARG WEBUI_COMMIT=7f7ec14f0b1a2360316721efd4ed0c2b1d30b072
 # Raise by one when patch_webui.py or this file change in a way the app
 # should be updated for.
-ARG PATCH_REV=2
+ARG PATCH_REV=3
 # The workflows tag the image and set the app version to
 # <MUSICDL_VERSION>-<first 7 characters of WEBUI_COMMIT>-p<PATCH_REV>;
 # update-musicdl.yml keeps MUSICDL_VERSION and WEBUI_COMMIT current.
@@ -20,7 +20,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# ffmpeg: musicdl uses it to remux HLS streams (e.g. SoundCloud, Bilibili).
+# ffmpeg: musicdl uses it to remux HLS streams and convert audio.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
