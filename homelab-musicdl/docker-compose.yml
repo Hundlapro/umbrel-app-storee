@@ -10,8 +10,8 @@ services:
 
   web:
     # Built from images/musicdl/ (update-musicdl.yml / build-musicdl.yml);
-    # tag <musicdl version>-<web UI commit>.
-    image: ghcr.io/hundlapro/musicdl:2.14.2-7f7ec14
+    # tag <musicdl version>-<web UI commit>-p<PATCH_REV>.
+    image: ghcr.io/hundlapro/musicdl:2.14.2-7f7ec14-p2
     user: "1000:1000"
     init: true
     restart: on-failure
