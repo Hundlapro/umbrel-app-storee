@@ -4,7 +4,7 @@ name: Mornye
 tagline: Music player for your own library, in the browser
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: media
-version: "5.5.0-1"
+version: "5.5.1-1"
 port: 8474
 description: >-
   Mornye is a desktop music player for your personal library, built with
@@ -29,7 +29,7 @@ gallery:
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-dark.png
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-light.png
 releaseNotes: >-
-  Mornye v5.5.0. Changes: https://github.com/mornyeapp/Mornye-Desktop/releases/tag/v5.5.0
+  Mornye v5.5.1. Changes: https://github.com/mornyeapp/Mornye-Desktop/releases/tag/v5.5.1
 dependencies: []
 path: ""
 defaultUsername: ""
