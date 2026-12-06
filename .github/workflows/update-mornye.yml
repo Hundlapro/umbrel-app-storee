@@ -2,10 +2,9 @@ name: Update Mornye
 
 # Checks every day for a new Mornye desktop release. When there is one, it
 # pins the version and the SHA-256 of its .deb (from the release's
-# SHA256SUMS.txt), test-builds the image, and only if that build works opens
-# a pull request. Merging it lets build-mornye.yml build and push the new
-# image; umbrelOS then offers the update. Nothing changes on main without
-# that merge.
+# SHA256SUMS.txt), builds and pushes the image, and only if that build works
+# opens a pull request and merges it. umbrelOS then offers the update; the
+# image is already there by then. If anything fails, nothing is merged.
 
 on:
   schedule:
@@ -15,6 +14,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  packages: write
 
 concurrency:
   group: update-mornye
@@ -44,7 +44,7 @@ jobs:
           fi
           branch="update/mornye-$tag"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            echo "Branch $branch exists already; its pull request is waiting for you."
+            echo "::warning::Branch $branch exists already: an earlier run did not finish. Merge or close its pull request."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
 
@@ -61,6 +61,7 @@ jobs:
             echo "current=$current"
             echo "sha=$sha"
             echo "branch=$branch"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mornye"
           } >> "$GITHUB_OUTPUT"
 
       - name: Pin the new version
@@ -80,20 +81,30 @@ jobs:
           grep -q ":$TAG-r1" "$COMPOSE"
           git diff
 
-      # Same build as build-mornye.yml, without pushing: checks the download
-      # against the pinned SHA-256 and that every library the app needs is
-      # there. A failing build stops here, before any pull request.
+      # Same build as build-mornye.yml: checks the download against the pinned
+      # SHA-256 and that every library the app needs is there. It pushes the
+      # image before the merge, so umbrelOS never sees a version whose image
+      # is missing. A failing build stops here, before any pull request.
       - uses: docker/setup-buildx-action@v3
         if: steps.up.outputs.skip == 'false'
-      - name: Test-build the image
+      - uses: docker/login-action@v3
+        if: steps.up.outputs.skip == 'false'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image
         if: steps.up.outputs.skip == 'false'
         uses: docker/build-push-action@v6
         with:
           context: images/mornye
           platforms: linux/amd64
-          push: false
+          push: true
+          tags: |
+            ${{ steps.up.outputs.image }}:${{ steps.up.outputs.tag }}-r1
+            ${{ steps.up.outputs.image }}:latest
 
-      - name: Open a pull request
+      - name: Open and merge a pull request
         if: steps.up.outputs.skip == 'false'
         env:
           TAG: ${{ steps.up.outputs.tag }}
@@ -112,11 +123,11 @@ jobs:
           Mornye **$TAG** is out (currently $CURRENT): https://github.com/$UPSTREAM/releases/tag/$TAG
 
           - Pins \`Mornye-$TAG-linux-amd64.deb\` with SHA-256 \`$SHA\` (from the release's SHA256SUMS.txt).
-          - ✅ The image built in this run: the download matched that hash and no library is missing.
+          - ✅ The image built and was pushed in this run: the download matched that hash and no library is missing.
           - App version \`${TAG#v}-1\`, image \`mornye:$TAG-r1\`.
 
-          After merging, wait until **Build Mornye image** has finished (about 2 minutes),
-          then update **Mornye** in the umbrelOS App Store.
+          Merged automatically. Update **Mornye** in the umbrelOS App Store once it shows the update.
           EOF
           sed -i 's/^          //' /tmp/body.md
           gh pr create --base main --head "$BRANCH" --title "Update Mornye to $TAG" --body-file /tmp/body.md
+          gh pr merge "$BRANCH" --squash --delete-branch

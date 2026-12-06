@@ -2,8 +2,9 @@ name: Update Mornye Python
 
 # Checks every day for a new Mornye Python release. When there is one and its
 # official image is published, opens a pull request that pins that image (by
-# digest) and bumps the app version, so umbrelOS offers the update once the
-# pull request is merged. Nothing changes on main without that merge.
+# digest) and bumps the app version, and merges it if every check against the
+# live-view wrapper passes; umbrelOS then offers the update. If a check fails
+# (⚠️), the pull request stays open for you to look at.
 
 on:
   schedule:
@@ -54,7 +55,7 @@ jobs:
           fi
           branch="update/mornye-python-$tag"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            echo "Branch $branch exists already; its pull request is waiting for you."
+            echo "::warning::Branch $branch exists already: its pull request is waiting for you (a check failed, or an earlier run did not finish)."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
 
@@ -93,7 +94,7 @@ jobs:
             echo "checks<<EOF"; printf '%s' "$checks"; echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Open a pull request
+      - name: Open and merge a pull request
         if: steps.up.outputs.skip == 'false'
         env:
           TAG: ${{ steps.up.outputs.tag }}
@@ -125,7 +126,13 @@ jobs:
 
           Checks against the live-view wrapper:
           $CHECKS
-          After merging, update **Mornye Python** in the umbrelOS App Store.
+          Merged automatically when every check passes; with a ⚠️ it waits for you.
+          After the merge, update **Mornye Python** in the umbrelOS App Store.
           EOF
           sed -i 's/^          //' /tmp/body.md
           gh pr create --base main --head "$BRANCH" --title "Update Mornye Python to $TAG" --body-file /tmp/body.md
+          if printf '%s' "$CHECKS" | grep -q '⚠️'; then
+            echo "::warning::A check against the live-view wrapper failed: pull request left open for review."
+          else
+            gh pr merge "$BRANCH" --squash --delete-branch
+          fi
