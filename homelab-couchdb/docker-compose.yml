@@ -29,4 +29,7 @@ services:
       - ${APP_DATA_DIR}/data/config:/opt/couchdb/etc/local.d
       # LiveSync settings. Mounted as local.ini, not read-only: the
       # entrypoint chmods it at startup (as in LiveSync's own compose file).
-      - ${APP_DATA_DIR}/config/livesync.ini:/opt/couchdb/etc/local.ini
+      # Kept in the app's root folder: umbrelOS replaces root files on every
+      # app update, but keeps files in subfolders (an earlier config/ copy
+      # was never updated).
+      - ${APP_DATA_DIR}/livesync.ini:/opt/couchdb/etc/local.ini
