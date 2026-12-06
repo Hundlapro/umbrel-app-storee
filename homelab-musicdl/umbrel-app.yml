@@ -1,0 +1,40 @@
+manifestVersion: 1
+id: homelab-musicdl
+name: musicdl (Soundtrack)
+tagline: Search, play and download music in your browser
+icon: https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/docs/logo.png
+category: media
+version: "2.14.2-7f7ec14"
+port: 8478
+description: >-
+  musicdl with its official web interface "Soundtrack": search music, play it
+  in the browser with synced lyrics, and download tracks.
+
+
+  Downloads are saved to Files -> Downloads -> music, in a folder per source,
+  next to the rest of your music library.
+
+
+  The web interface searches four sources: Migu (on by default), NetEase
+  Cloud Music, Kuwo and QQ Music. These are Chinese platforms; from outside
+  China many tracks may be unavailable. The other sources musicdl supports
+  are only available on its command line.
+
+
+  musicdl is licensed for noncommercial use only (PolyForm Noncommercial
+  1.0.0). Its authors provide it for learning and research; respect
+  copyright and the terms of the services involved.
+developer: CharlesPikachu
+website: https://github.com/CharlesPikachu/musicdl
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee
+repo: https://github.com/CharlesPikachu/musicdl
+support: https://github.com/CharlesPikachu/musicdl/issues
+gallery:
+  - https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/examples/claudeai-modern-web-music-player/screenshot.png
+releaseNotes: >-
+  musicdl 2.14.2 with the Soundtrack web interface (upstream commit 7f7ec14).
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""

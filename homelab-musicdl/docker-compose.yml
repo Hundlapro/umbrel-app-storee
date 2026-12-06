@@ -1,0 +1,24 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # <app-id>_<service>_1
+      APP_HOST: homelab-musicdl_web_1
+      APP_PORT: 5000
+      # The Umbrel login stays on: the web interface has none of its own.
+
+  web:
+    # Built from images/musicdl/ (update-musicdl.yml / build-musicdl.yml);
+    # tag <musicdl version>-<web UI commit>.
+    image: ghcr.io/hundlapro/musicdl:2.14.2-7f7ec14
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    environment:
+      # musicdl keeps its cache and logs under $HOME.
+      HOME: /data
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+      # Downloads land in Files -> Downloads -> music/<source>/.
+      - ${UMBREL_ROOT}/data/storage/downloads/music:/app/downloads

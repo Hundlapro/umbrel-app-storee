@@ -14,3 +14,6 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   `homelab-couchdb/docker-compose.yml` (login required, CORS for Obsidian, size limits). Log in as
   `admin` with the app's password from umbrelOS; Umbrel's own login is off so Obsidian can connect.
   Phones need HTTPS, e.g. through `tailscale serve`.
+- `homelab-musicdl` — [musicdl](https://github.com/CharlesPikachu/musicdl) with its official web UI example
+  "Soundtrack" (`images/musicdl/`, built by `.github/workflows/build-musicdl.yml`; kept current by
+  `update-musicdl.yml`, which builds and merges new versions automatically). Noncommercial license.
