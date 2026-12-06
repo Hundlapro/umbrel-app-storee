@@ -1,0 +1,32 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # <app-id>_<service>_1
+      APP_HOST: homelab-couchdb_couchdb_1
+      APP_PORT: 5984
+      # Obsidian's LiveSync logs in to CouchDB itself (Basic auth). The Umbrel
+      # login page in front would block it, so it stays off; CouchDB requires
+      # a valid user for every request instead (see config/livesync.ini).
+      PROXY_AUTH_ADD: "false"
+
+  couchdb:
+    # Official image, pinned by tag and digest.
+    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
+    # No `user:` here: the image's entrypoint starts as root to fix the
+    # ownership of the mounted folders, then drops to its couchdb user.
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: $APP_PASSWORD
+    volumes:
+      # Databases.
+      - ${APP_DATA_DIR}/data/couchdb:/opt/couchdb/data
+      # Admin account, cookie secret and settings changed at runtime
+      # (the entrypoint writes local.d/docker.ini).
+      - ${APP_DATA_DIR}/data/config:/opt/couchdb/etc/local.d
+      # LiveSync settings. Mounted as local.ini, not read-only: the
+      # entrypoint chmods it at startup (as in LiveSync's own compose file).
+      - ${APP_DATA_DIR}/config/livesync.ini:/opt/couchdb/etc/local.ini

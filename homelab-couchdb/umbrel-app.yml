@@ -1,0 +1,40 @@
+manifestVersion: 1
+id: homelab-couchdb
+name: CouchDB (Obsidian LiveSync)
+tagline: Sync server for Obsidian with the Self-hosted LiveSync plugin
+icon: https://raw.githubusercontent.com/docker-library/docs/master/couchdb/logo.png
+category: developer
+version: "3.5.3-1"
+port: 5984
+description: >-
+  Apache CouchDB, set up as the server for the Obsidian plugin Self-hosted
+  LiveSync: your notes sync between your devices through your Umbrel, end to
+  end encrypted with a passphrase only you know.
+
+
+  Comes preconfigured for LiveSync: single node, login required for every
+  request, CORS for the Obsidian apps (desktop and mobile), and size limits
+  for large vaults.
+
+
+  Log in as "admin" with this app's password. The Umbrel login is turned off
+  for this app on purpose, so the Obsidian apps can connect; CouchDB asks for
+  the admin login on every request instead.
+
+
+  Obsidian on phones needs HTTPS. Reach CouchDB through Tailscale with
+  "tailscale serve" for that; desktops can use plain http on your LAN or
+  Tailscale.
+developer: Apache Software Foundation
+website: https://couchdb.apache.org
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee
+repo: https://github.com/apache/couchdb
+support: https://github.com/vrtmrz/obsidian-livesync
+gallery: []
+releaseNotes: >-
+  CouchDB 3.5.3, preconfigured for Self-hosted LiveSync.
+dependencies: []
+path: ""
+defaultUsername: admin
+deterministicPassword: true
