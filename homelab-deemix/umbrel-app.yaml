@@ -1,5 +1,5 @@
 manifestVersion: 1
-id: homelab-deemix-arl
+id: homelab-deemix
 name: Deemix ARL
 tagline: Deezer downloads via ARL token in a web interface
 icon: https://raw.githubusercontent.com/bambanah/deemix/main/packages/webui/src/client/assets/deemix-icon.svg
