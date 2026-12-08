@@ -4,7 +4,7 @@ name: Streamrip
 tagline: CLI music downloader for Deezer, Qobuz and Tidal in a web terminal
 icon: https://raw.githubusercontent.com/nathom/streamrip/dev/demo/logo.svg
 category: media
-version: "2.0.6-1"
+version: "2.0.6-2"
 port: 7681
 description: >-
   Web terminal interface (via ttyd) for streamrip to download albums, playlists,
