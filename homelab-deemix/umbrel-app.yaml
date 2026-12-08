@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: homelab-deemix-arl
+name: Deemix ARL
+tagline: Deezer downloads via ARL token in a web interface
+icon: https://raw.githubusercontent.com/bambanah/deemix/main/packages/webui/src/client/assets/deemix-icon.svg
+category: media
+version: "1.0.0-1"
+port: 6595
+description: >-
+  Web interface of Deemix based on ghcr.io/bambanah/deemix for umbrelOS using
+  your Deezer ARL token.
+
+
+  Downloaded files are stored in Files -> Downloads -> music so they sit
+  alongside your music library.
+
+
+  Use your own valid Deezer ARL token in the Deemix web settings and follow
+  the terms of the service and your local law.
+developer: bambanah / Community
+website: https://github.com/bambanah/deemix
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee
+repo: https://github.com/bambanah/deemix
+support: https://github.com/bambanah/deemix/issues
+gallery: []
+path: ""
+defaultUsername: ""
+deterministicPassword: true
