@@ -7,13 +7,32 @@ services:
       APP_PORT: 7681
 
   web:
-    # Ersetze das Image durch deinen GHCR-Build aus images/streamrip/Dockerfile
-    image: ghcr.io/hundlapro/streamrip:latest
+    image: python:3.12-slim
     restart: unless-stopped
-    user: "1000:1000"
+    user: "0:0"
     environment:
       HOME: /config
       XDG_CONFIG_HOME: /config
+      PATH: /config/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     volumes:
       - ${UMBREL_ROOT}/data/storage/downloads/music:/downloads
       - ${APP_DATA_DIR}/data/config:/config
+    working_dir: /downloads
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        if ! command -v ffmpeg >/dev/null 2>&1; then
+          apt-get update && apt-get install -y --no-install-recommends ffmpeg curl ca-certificates && rm -rf /var/lib/apt/lists/*
+        fi
+        if [ ! -x /usr/local/bin/ttyd ]; then
+          ARCH=$$(uname -m)
+          curl -fsSL "https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.$${ARCH}" -o /usr/local/bin/ttyd
+          chmod +x /usr/local/bin/ttyd
+        fi
+        if [ ! -x /config/.local/bin/rip ]; then
+          HOME=/config pip install --user --no-cache-dir streamrip
+        fi
+        chown -R 1000:1000 /config /downloads
+        exec setpriv --reuid=1000 --regid=1000 --clear-groups ttyd -W -p 7681 bash
