@@ -17,3 +17,6 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
 - `homelab-musicdl` — [musicdl](https://github.com/CharlesPikachu/musicdl) with its official web UI example
   "Soundtrack" (`images/musicdl/`, built by `.github/workflows/build-musicdl.yml`; kept current by
   `update-musicdl.yml`, which builds and merges new versions automatically). Noncommercial license.
+- `homelab-deemix-arl` — [Deemix](https://github.com/bambanah/deemix) web interface for downloading
+  music from Deezer using your own ARL token, based on `ghcr.io/bambanah/deemix`. Saves downloads
+  to `Files -> Downloads -> music`; configure your ARL token in the web settings after installation.
