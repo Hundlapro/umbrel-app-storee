@@ -20,3 +20,7 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
 - `homelab-deemix-arl` — [Deemix](https://github.com/bambanah/deemix) web interface for downloading
   music from Deezer using your own ARL token, based on `ghcr.io/bambanah/deemix`. Saves downloads
   to `Files -> Downloads -> music`; configure your ARL token in the web settings after installation.
+- `homelab-streamrip` — [streamrip](https://github.com/nathom/streamrip) CLI downloader for Deezer,
+  Qobuz, Tidal, and SoundCloud wrapped in a `ttyd` web terminal (`images/streamrip/`). Saves
+  downloads to `Files -> Downloads -> music`; run `rip config` once in the browser terminal to set
+  your ARL token.

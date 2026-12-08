@@ -1,0 +1,28 @@
+manifestVersion: 1
+id: homelab-streamrip
+name: Streamrip
+tagline: CLI music downloader for Deezer, Qobuz and Tidal in a web terminal
+icon: https://raw.githubusercontent.com/nathom/streamrip/dev/demo/logo.svg
+category: media
+version: "2.0.6-1"
+port: 7681
+description: >-
+  Web terminal interface (via ttyd) for streamrip to download albums, playlists,
+  and tracks from Deezer, Qobuz, Tidal, and SoundCloud.
+
+
+  Downloaded music is saved to Files -> Downloads -> music.
+
+
+  Run "rip config" in the web terminal once to add your Deezer ARL token or
+  streaming credentials, then download via "rip url <link>" or "rip search".
+developer: nathom / Community
+website: https://github.com/nathom/streamrip
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee
+repo: https://github.com/nathom/streamrip
+support: https://github.com/nathom/streamrip/issues
+gallery: []
+path: ""
+defaultUsername: ""
+deterministicPassword: true
