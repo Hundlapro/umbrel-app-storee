@@ -12,10 +12,10 @@ services:
       APP_PORT: 8000
 
   web:
-    # Official image of the v2.3.0 release (tag sha-<commit>), pinned by digest.
+    # Official image of the v2.3.3 release (tag sha-<commit>), pinned by digest.
     # Kept current by .github/workflows/update-mornye-python.yml, which opens
     # a pull request when upstream publishes a new release.
-    image: ghcr.io/mornyeapp/mornye-python:sha-160e82f@sha256:1540a358051700439c4811bb29f05ab294780c8c8f4dcae7dfc8ac9f2446981e
+    image: ghcr.io/mornyeapp/mornye-python:sha-39ccf13@sha256:8356941c7313998d7872299048ec941787fa46ce569d646ed38269110b780262
     # Live view of the Turnstile browser. In --web mode upstream starts no
     # display; its solver brings Xvfb up only while it solves a challenge.
     # This wrapper starts Xvfb on :99 first (the solver uses a display that
