@@ -74,6 +74,11 @@ services:
       # X11 and PulseAudio sockets.
       - ${APP_DATA_DIR}/data/sockets/.X11-unix:/tmp/.X11-unix
       - ${APP_DATA_DIR}/data/sockets/pulse:/tmp/pulse
+      # Newer Sunshine than the image bundles (security fix), installed at
+      # start before the image configures Sunshine. The package is cached in
+      # data/sunshine-cache so it downloads only once.
+      - ${APP_DATA_DIR}/update-sunshine.sh:/etc/cont-init.d/89-update_sunshine.sh:ro
+      - ${APP_DATA_DIR}/data/sunshine-cache:/var/cache/sunshine-update
 
   # Sunshine writes its log only to a file in the home folder. This copies it
   # into the app's logs (Umbrel: right-click the app -> Troubleshoot).

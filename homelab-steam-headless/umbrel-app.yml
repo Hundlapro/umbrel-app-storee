@@ -2,7 +2,7 @@ manifestVersion: 1
 id: homelab-steam-headless
 category: media
 name: Steam Headless
-version: "1.0.3-3"
+version: "1.0.3-4"
 tagline: Play your Steam games on your Umbrel and stream them anywhere
 icon: https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/steam-icon.png
 description: >-
@@ -26,10 +26,9 @@ description: >-
   Umbrel's Home Assistant app. The desktop on port 8083 has no login of its
   own, so anyone on your LAN or Tailscale can open it.
 releaseNotes: >-
-  Switched to the Debian image josh5/steam-headless debian-1.0.3, the line
-  Olares' app is built on: the browser desktop on port 8083 works. The 2.x
-  image uses a different design and web UI. The web desktop has no login.
-  The Sunshine log now shows up in the app's logs.
+  Updates Sunshine to v2026.914.233613 at start (fixes the high-severity
+  Linux advisory GHSA-fp6g-27w5-489j). The first start after the update
+  downloads it once (about 14 MB).
 developer: Steam-Headless
 website: https://github.com/Steam-Headless/docker-steam-headless
 dependencies: []
