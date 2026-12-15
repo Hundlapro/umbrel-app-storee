@@ -8,8 +8,9 @@ version: "3.7"
 #
 # Host network, like Umbrel's own Home Assistant and Plex apps: Sunshine needs
 # its UDP ports and controllers need the host's input devices. So there is no
-# app_proxy and no Umbrel login in front; the web desktop has its own login
-# (WEBUI_USER / WEBUI_PASS below).
+# app_proxy and no Umbrel login in front: the web desktop (port 8083) is open
+# to your LAN and Tailscale. The image's WEBUI_USER / WEBUI_PASS settings do
+# nothing yet in this version (checked: /web/ answered without a login).
 
 services:
   server:
@@ -55,9 +56,6 @@ services:
       - ENABLE_VNC_AUDIO=true
       - PORT_NOVNC_WEB=8083
       - PORT_AUDIO_WEBSOCKET=8088
-      # Login for the web desktop: user "umbrel", the app's password.
-      - WEBUI_USER=umbrel
-      - WEBUI_PASS=${APP_PASSWORD}
       # Steam starts with the desktop and restarts if closed.
       - ENABLE_STEAM=true
       - STEAM_ARGS=-silent
