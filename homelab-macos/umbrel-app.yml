@@ -1,0 +1,41 @@
+manifestVersion: 1
+id: homelab-macos
+category: developer
+name: macOS
+version: "3.12-1"
+tagline: macOS in a virtual machine, right in your browser
+icon: https://raw.githubusercontent.com/dockur/macos/master/.github/logo.png
+description: >-
+  Runs macOS in a virtual machine (QEMU with KVM) inside Docker, using the
+  dockur/macos project that the Olares "MacOS" app is built on. The screen
+  opens in your browser behind your Umbrel login.
+
+
+  First start: the app downloads the macOS installer from Apple (several GB).
+  In the installer, open Disk Utility, erase the largest "Apple Inc. VirtIO
+  Block Media" disk, then choose "Reinstall macOS". Installing takes a long
+  time on small machines.
+
+
+  Set up for a small Umbrel: 2 CPU cores, 4 GB RAM, a disk that grows up to
+  64 GB. The VM holds its RAM while it runs, so stop the app when you do not
+  use it. There is no graphics acceleration, so expect a slow desktop.
+
+
+  Needs KVM (Intel VT-x or AMD-V enabled in the BIOS). Apple's license allows
+  running macOS only on Apple hardware.
+releaseNotes: >-
+  First version: dockurr/macos 3.12, macOS 15 Sequoia, 2 cores, 4 GB RAM,
+  64 GB disk.
+developer: dockur
+website: https://github.com/dockur/macos
+dependencies: []
+repo: https://github.com/dockur/macos
+support: https://github.com/dockur/macos/issues
+port: 8606
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee

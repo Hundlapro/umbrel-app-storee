@@ -1,0 +1,38 @@
+version: "3.7"
+
+# macOS in a virtual machine (QEMU/KVM) inside Docker, from dockur/macos, the
+# project the Olares "MacOS" app is built on. The screen opens in the browser
+# (the image's web viewer on port 8006) behind Umbrel's login.
+
+services:
+  app_proxy:
+    environment:
+      # <app-id>_<service>_1
+      APP_HOST: homelab-macos_server_1
+      APP_PORT: 8006
+
+  server:
+    # Pinned by tag and digest.
+    image: dockurr/macos:3.12@sha256:08d1bcaac74ad44d548b7ce683b3dded083512d2a0d26416f9a620b763f8ea3d
+    restart: on-failure
+    # Gives macOS time to shut down cleanly before Docker stops the VM.
+    stop_grace_period: 2m
+    environment:
+      # 15 = Sequoia. Other values: 14 Sonoma, 13 Ventura, 12 Monterey,
+      # 11 Big Sur. The installer downloads it from Apple on first start.
+      VERSION: "15"
+      # Sized for a small Umbrel (8 GB RAM, 4 cores): the VM holds this RAM
+      # for as long as it runs. Raise both on a bigger machine.
+      RAM_SIZE: "4G"
+      CPU_CORES: "2"
+      # The virtual disk grows as it fills, up to this size.
+      DISK_SIZE: "64G"
+    devices:
+      # KVM for hardware virtualization; tun for the VM's network.
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      # The macOS disk image and installer.
+      - ${APP_DATA_DIR}/data/storage:/storage
