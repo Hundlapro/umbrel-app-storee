@@ -24,3 +24,8 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   Qobuz, Tidal, and SoundCloud wrapped in a `ttyd` web terminal (`images/streamrip/`). Saves
   downloads to `Files -> Downloads -> music`; run `rip config` once in the browser terminal to set
   your ARL token.
+- `homelab-steam-headless` — [Steam Headless](https://github.com/Steam-Headless/docker-steam-headless)
+  (`josh5/steam-headless`, pinned by digest), set up like Olares' Steam Headless app: Steam on a
+  browser desktop with audio (port 8083) and Sunshine for Moonlight (web UI on port 47990, user
+  `umbrel`, the app's password). Host network and privileged like Umbrel's Home Assistant app;
+  the desktop has no login of its own.

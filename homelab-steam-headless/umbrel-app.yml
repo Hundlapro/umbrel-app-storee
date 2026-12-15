@@ -1,0 +1,43 @@
+manifestVersion: 1
+id: homelab-steam-headless
+category: media
+name: Steam Headless
+version: "2.44.20261019.1"
+tagline: Play your Steam games on your Umbrel and stream them anywhere
+icon: https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/steam-icon.png
+description: >-
+  Steam running on your Umbrel without a monitor, like the Steam Headless app
+  on Olares. Play in the browser on an Xfce desktop with audio, or stream to
+  your phone, laptop or TV with Moonlight (Sunshine is built in) or Steam
+  Remote Play.
+
+
+  Games run with Proton and use your Umbrel's graphics (Intel, AMD or NVIDIA).
+  On small machines expect light games only, for example Bloons TD6 at low
+  settings. Stop RAM-hungry apps while you play.
+
+
+  Moonlight: open the Sunshine web UI at https://<your-umbrel-ip>:47990 and
+  log in as "umbrel" with this app's password to pair your device. The
+  container user's sudo password is the same app password.
+
+
+  Runs on the host network with full device access (privileged), like
+  Umbrel's Home Assistant app. The desktop on port 8083 has no login of its
+  own, so anyone on your LAN or Tailscale can open it.
+releaseNotes: >-
+  First version: josh5/steam-headless 2.44.20261019.1 with Sunshine enabled.
+developer: Steam-Headless
+website: https://github.com/Steam-Headless/docker-steam-headless
+dependencies: []
+repo: https://github.com/Steam-Headless/docker-steam-headless
+support: https://github.com/Steam-Headless/docker-steam-headless/issues
+port: 8083
+gallery:
+  - https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/banner.jpg
+  - https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/docs/images/web_connect.png
+path: ""
+defaultUsername: umbrel
+deterministicPassword: true
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee

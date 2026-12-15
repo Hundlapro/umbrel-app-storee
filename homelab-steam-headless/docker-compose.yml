@@ -1,0 +1,73 @@
+version: "3.7"
+
+# Steam Headless on Umbrel, set up like Olares' "Steam Headless" app
+# (beclab/apps: steamheadless): Steam on an Xfce desktop in the browser (noVNC
+# with audio), plus Sunshine for Moonlight streaming. Olares uses its own build
+# for NVIDIA; this app uses the upstream image, which supports Intel and AMD
+# graphics too.
+#
+# Host network, like Umbrel's own Home Assistant and Plex apps: Sunshine needs
+# its UDP ports and controllers need the host's input devices. So there is no
+# app_proxy and no Umbrel login in front: the desktop (port 8083) is open to
+# your LAN and Tailscale.
+
+services:
+  server:
+    # Upstream image, pinned by tag and digest.
+    image: josh5/steam-headless:2.44.20261019.1@sha256:c60f4d7243a4d94515f722441fff90b752413bf6a45bb221c9a4ed55bc4d9108
+    restart: on-failure
+    network_mode: host
+    hostname: SteamHeadless
+    extra_hosts:
+      - "SteamHeadless:127.0.0.1"
+    # Privileged, as on Olares: Xorg, Sunshine and controllers need the GPU
+    # (/dev/dri), /dev/uinput, /dev/fuse and /dev/input. This also avoids
+    # guessing whether the Intel GPU is card0 or card1.
+    privileged: true
+    ipc: host
+    shm_size: "2gb"
+    ulimits:
+      nofile:
+        soft: 1024
+        hard: 524288
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+    environment:
+      # System
+      - NAME=SteamHeadless
+      - TZ=Europe/Berlin
+      - USER_LOCALES=en_US.UTF-8 UTF-8
+      - DISPLAY=:55
+      - SHM_SIZE=2G
+      # User "default" inside the container; its password is used for sudo.
+      - PUID=1000
+      - PGID=1000
+      - UMASK=000
+      - USER_PASSWORD=${APP_PASSWORD}
+      # Own X server (no monitor needed).
+      - MODE=primary
+      - FORCE_X11_DUMMY_CONFIG=true
+      # Web UI: desktop in the browser with audio, same ports as on Olares.
+      - WEB_UI_MODE=vnc
+      - ENABLE_VNC_AUDIO=true
+      - PORT_NOVNC_WEB=8083
+      - PORT_AUDIO_WEBSOCKET=8088
+      # Steam starts with the desktop and restarts if closed.
+      - ENABLE_STEAM=true
+      - STEAM_ARGS=-silent
+      # Sunshine for Moonlight. Web UI: https://<umbrel-ip>:47990
+      - ENABLE_SUNSHINE=true
+      - SUNSHINE_USER=umbrel
+      - SUNSHINE_PASS=${APP_PASSWORD}
+      # Keyboard, mouse and controllers from Sunshine.
+      - ENABLE_EVDEV_INPUTS=true
+    volumes:
+      # Home folder of the desktop user: Steam client, settings, saves.
+      - ${APP_DATA_DIR}/data/home:/home/default
+      # Extra game library. Add /mnt/games in Steam under Settings -> Storage
+      # to install games here; otherwise they go into the home folder.
+      - ${APP_DATA_DIR}/data/games:/mnt/games
+      # X11 and PulseAudio sockets.
+      - ${APP_DATA_DIR}/data/sockets/.X11-unix:/tmp/.X11-unix
+      - ${APP_DATA_DIR}/data/sockets/pulse:/tmp/pulse
