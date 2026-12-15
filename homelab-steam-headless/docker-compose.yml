@@ -8,13 +8,15 @@ version: "3.7"
 #
 # Host network, like Umbrel's own Home Assistant and Plex apps: Sunshine needs
 # its UDP ports and controllers need the host's input devices. So there is no
-# app_proxy and no Umbrel login in front: the desktop (port 8083) is open to
-# your LAN and Tailscale.
+# app_proxy and no Umbrel login in front; the web desktop has its own login
+# (WEBUI_USER / WEBUI_PASS below).
 
 services:
   server:
-    # Upstream image, pinned by tag and digest.
-    image: josh5/steam-headless:2.44.20261019.1@sha256:c60f4d7243a4d94515f722441fff90b752413bf6a45bb221c9a4ed55bc4d9108
+    # Upstream Debian image (the 1.x line Olares' app is built on), pinned by
+    # tag and digest. The 2.x images ("latest") are a different Fedora/systemd
+    # design with a new web UI on https port 8483 and do not fit this setup.
+    image: josh5/steam-headless:debian-1.0.3@sha256:b682c3fbd296af7e51a313f0ee6b62fedcb02a67bb37a565e65ef37d0d936b7f
     restart: on-failure
     network_mode: host
     hostname: SteamHeadless
@@ -53,6 +55,9 @@ services:
       - ENABLE_VNC_AUDIO=true
       - PORT_NOVNC_WEB=8083
       - PORT_AUDIO_WEBSOCKET=8088
+      # Login for the web desktop: user "umbrel", the app's password.
+      - WEBUI_USER=umbrel
+      - WEBUI_PASS=${APP_PASSWORD}
       # Steam starts with the desktop and restarts if closed.
       - ENABLE_STEAM=true
       - STEAM_ARGS=-silent

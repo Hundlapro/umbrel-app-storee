@@ -2,7 +2,7 @@ manifestVersion: 1
 id: homelab-steam-headless
 category: media
 name: Steam Headless
-version: "2.44.20261019.1"
+version: "1.0.3-1"
 tagline: Play your Steam games on your Umbrel and stream them anywhere
 icon: https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/steam-icon.png
 description: >-
@@ -22,11 +22,17 @@ description: >-
   container user's sudo password is the same app password.
 
 
+  The desktop on port 8083 asks for a login too: "umbrel" and this app's
+  password.
+
+
   Runs on the host network with full device access (privileged), like
-  Umbrel's Home Assistant app. The desktop on port 8083 has no login of its
-  own, so anyone on your LAN or Tailscale can open it.
+  Umbrel's Home Assistant app.
 releaseNotes: >-
-  First version: josh5/steam-headless 2.44.20261019.1 with Sunshine enabled.
+  Switched to the Debian image josh5/steam-headless debian-1.0.3, the line
+  Olares' app is built on: the browser desktop on port 8083 works again. The
+  2.x image uses a different design and web UI. Added a login for the web
+  desktop.
 developer: Steam-Headless
 website: https://github.com/Steam-Headless/docker-steam-headless
 dependencies: []

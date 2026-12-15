@@ -25,7 +25,7 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   downloads to `Files -> Downloads -> music`; run `rip config` once in the browser terminal to set
   your ARL token.
 - `homelab-steam-headless` — [Steam Headless](https://github.com/Steam-Headless/docker-steam-headless)
-  (`josh5/steam-headless`, pinned by digest), set up like Olares' Steam Headless app: Steam on a
-  browser desktop with audio (port 8083) and Sunshine for Moonlight (web UI on port 47990, user
-  `umbrel`, the app's password). Host network and privileged like Umbrel's Home Assistant app;
-  the desktop has no login of its own.
+  (`josh5/steam-headless:debian-1.0.3`, pinned by digest; the Debian line Olares' app uses), set
+  up like Olares' Steam Headless app: Steam on a browser desktop with audio (port 8083) and
+  Sunshine for Moonlight (web UI on port 47990). Both log in as `umbrel` with the app's password.
+  Host network and privileged like Umbrel's Home Assistant app.
