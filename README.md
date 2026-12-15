@@ -35,3 +35,6 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   Web UI on `https://<umbrel-ip>:8483` with its own login; a small nginx on port 8484 redirects
   the Umbrel "Open" button there. Needs Docker 28+ on the host; do not
   run it together with `homelab-steam-headless`.
+- `homelab-macos` — macOS in a QEMU/KVM virtual machine from [dockur/macos](https://github.com/dockur/macos)
+  (`dockurr/macos:3.12`, pinned by digest; the project Olares' MacOS app uses). Browser screen
+  behind the Umbrel login; macOS 15, 2 cores, 4 GB RAM, disk up to 64 GB. Needs KVM.
