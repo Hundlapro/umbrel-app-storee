@@ -49,6 +49,14 @@ set_notes() {
 
 current_version() { sed -nE 's/^version: "(.*)"$/\1/p' "$1"; }
 
+# Next app version for upstream version $2, given the manifest $1: "<upstream>-1",
+# or the current suffix + 1 when the version already starts with <upstream>
+# (same upstream version, new digest or new Sunshine). Never goes down.
+next_version() {
+  local v; v="$(current_version "$1")"
+  if [ "${v%-*}" = "$2" ]; then echo "$2-$(( ${v##*-} + 1 ))"; else echo "$2-1"; fi
+}
+
 # --- Steam Headless 2 and macOS: one image each ------------------------------
 # args: app dir, image repo, tag regex, human name, changes URL prefix
 update_single() {
@@ -69,14 +77,10 @@ update_single() {
   fi
   sed -i -E "s#^( +image: $repo):[^@ ]+@sha256:[0-9a-f]+#\1:$tag@$digest#" "$compose"
   grep -q "$repo:$tag@$digest" "$compose"
-  local version
+  local version; version="$(next_version "$manifest" "$tag")"
   if [ "$tag" = "$cur_tag" ]; then
-    # Same tag, rebuilt image: bump the suffix.
-    local v; v="$(current_version "$manifest")"
-    version="${v%-*}-$(( ${v##*-} + 1 ))"
     set_notes "$manifest" "$name $tag was rebuilt upstream (new image digest). Changes: $changes"
   else
-    version="$tag-1"
     set_notes "$manifest" "Updates $name from $cur_tag to $tag. Changes: $changes"
   fi
   sed -i -E "s#^version: \".*\"#version: \"$version\"#" "$manifest"
@@ -87,18 +91,19 @@ update_single() {
 update_steam_headless_1() {
   local app=homelab-steam-headless repo=josh5/steam-headless
   local compose="$app/docker-compose.yml" manifest="$app/umbrel-app.yml"
-  local cur_tag cur_digest tag digest changed=() version v
+  local cur_tag cur_digest tag digest changed=() version pinned
   cur_tag="$(sed -nE "s#^ +image: $repo:(debian-[^@ ]+)@sha256:.*#\1#p" "$compose")"
   cur_digest="$(sed -nE "s#^ +image: $repo:debian-[^@ ]+@(sha256:[0-9a-f]+).*#\1#p" "$compose")"
   [ -n "$cur_tag" ] || { log "$app: no pinned image found"; return 1; }
   tag="$(newest_tag "$repo" '^debian-[0-9]+\.[0-9]+\.[0-9]+$')"
   digest="$(tag_digest "$repo" "$tag")"
-  v="$(current_version "$manifest")"
+  pinned="$cur_tag"
   if [ "$(printf '%s\n%s\n' "$cur_tag" "$tag" | sort -V | tail -1)" = "$tag" ] \
      && { [ "$tag" != "$cur_tag" ] || [ "$digest" != "$cur_digest" ]; }; then
     sed -i -E "s#^( +image: $repo):debian-[^@ ]+@sha256:[0-9a-f]+#\1:$tag@$digest#" "$compose"
     grep -q "$repo:$tag@$digest" "$compose"
     changed+=("Steam Headless $cur_tag -> $tag")
+    pinned="$tag"
   fi
 
   # Sunshine: newest stable release that has a Debian trixie amd64 .deb.
@@ -122,11 +127,7 @@ update_steam_headless_1() {
   fi
 
   [ "${#changed[@]}" -gt 0 ] || { log "$app: up to date ($cur_tag, Sunshine $cur_sun)"; return 0; }
-  if [ "$tag" != "$cur_tag" ] && [[ " ${changed[*]} " == *"Steam Headless"* ]]; then
-    version="${tag#debian-}-1"
-  else
-    version="${v%-*}-$(( ${v##*-} + 1 ))"
-  fi
+  version="$(next_version "$manifest" "${pinned#debian-}")"
   local what; what="$(IFS=';'; echo "${changed[*]}" | sed 's/;/, /g')"
   set_notes "$manifest" "Automatic update: $what. Changes: https://github.com/Steam-Headless/docker-steam-headless and https://github.com/LizardByte/Sunshine/releases"
   sed -i -E "s#^version: \".*\"#version: \"$version\"#" "$manifest"

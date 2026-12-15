@@ -20,9 +20,10 @@ services:
     image: josh5/steam-headless:debian-1.0.3@sha256:b682c3fbd296af7e51a313f0ee6b62fedcb02a67bb37a565e65ef37d0d936b7f
     restart: on-failure
     # Before the image's own start (/entrypoint.sh): replace the bundled
-    # Sunshine v2026.516.143833 with v2026.914.233613, which fixes
-    # GHSA-fp6g-27w5-489j (high, local privilege escalation). No newer Debian
-    # image exists. The .deb is pinned by SHA256 and cached in
+    # Sunshine with the newer release pinned below (first done for
+    # GHSA-fp6g-27w5-489j, high, local privilege escalation). The daily
+    # update-upstream-apps workflow keeps it current. The .deb is pinned by
+    # SHA256 and cached in
     # data/sunshine-cache, so it downloads once. On any problem the bundled
     # version stays and the start goes on. Inline because Umbrel copies only
     # umbrel-app.yml and docker-compose.yml on app updates, not extra files.
