@@ -1,0 +1,46 @@
+manifestVersion: 1
+id: homelab-steam-headless-2
+category: media
+name: Steam Headless 2
+version: "2.44.20261019.1"
+tagline: The new Steam Headless with KDE Plasma and its own web UI
+icon: https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/steam-icon.png
+description: >-
+  Steam Headless version 2: Steam on a KDE Plasma (Wayland) desktop with
+  systemd and PipeWire, run on your Umbrel without a monitor. Play in the
+  browser through the Steam Headless web UI, or stream with Moonlight
+  (Sunshine built in), Steam Remote Play or Steam Link.
+
+
+  Open the web UI at https://<your-umbrel-ip>:8483 (https, not http; accept
+  the self-signed certificate). The Umbrel "Open" button uses http and does
+  not work for this app.
+
+
+  First start: log in as "steamheadless" with the temporary password from
+  the app's logs (right-click the app -> Troubleshoot), then choose your own
+  password.
+
+
+  Do not run it at the same time as the "Steam Headless" (version 1) app:
+  both use the host network and the same streaming ports.
+
+
+  Needs Docker Engine 28 or newer on the host. Runs on the host network with
+  extra Linux capabilities, following the official Docker Compose guide.
+releaseNotes: >-
+  First version: josh5/steam-headless 2.44.20261019.1, set up from the
+  official Docker Compose guide at steamheadless.com.
+developer: Steam-Headless
+website: https://steamheadless.com
+dependencies: []
+repo: https://github.com/Steam-Headless/docker-steam-headless
+support: https://steamheadless.com/docs/troubleshooting/
+port: 8483
+gallery:
+  - https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/banner.jpg
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee

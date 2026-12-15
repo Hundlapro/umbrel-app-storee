@@ -29,3 +29,8 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   up like Olares' Steam Headless app: Steam on a browser desktop with audio (port 8083) and
   Sunshine for Moonlight (web UI on port 47990, user `umbrel`, the app's password). Host network
   and privileged like Umbrel's Home Assistant app; the desktop has no login of its own.
+- `homelab-steam-headless-2` — Steam Headless version 2 (`josh5/steam-headless:2.44.20261019.1`,
+  pinned by digest: Fedora 44, systemd, KDE Plasma on Wayland), set up from the official
+  [Docker Compose guide](https://steamheadless.com/docs/installation/deployment/docker-compose).
+  Web UI on `https://<umbrel-ip>:8483` with its own login. Needs Docker 28+ on the host; do not
+  run it together with `homelab-steam-headless`.

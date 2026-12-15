@@ -1,0 +1,67 @@
+version: "3.7"
+
+# Steam Headless 2 (Fedora 44, systemd, KDE Plasma on Wayland, web UI "SHUI"
+# on https port 8483), following the official Docker Compose guide:
+# https://steamheadless.com/docs/installation/deployment/docker-compose
+# (Option A, host networking). Only the paths are adapted to Umbrel.
+#
+# Needs Docker Engine 28 or newer on the host (writable-cgroups=true).
+# Host network, so it cannot run at the same time as the "Steam Headless"
+# (version 1) app: both use the Sunshine and Steam streaming ports.
+
+services:
+  desktop:
+    # Upstream image, pinned by tag and digest.
+    image: josh5/steam-headless:2.44.20261019.1@sha256:c60f4d7243a4d94515f722441fff90b752413bf6a45bb221c9a4ed55bc4d9108
+    hostname: steam-headless
+    restart: on-failure
+    network_mode: host
+    # Linux capabilities for systemd, audio and virtual input.
+    cap_add:
+      - DAC_READ_SEARCH
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_NICE
+      - SYS_PTRACE
+    # Security options for systemd cgroups and Flatpak sandboxes.
+    security_opt:
+      - apparmor:unconfined
+      - seccomp=unconfined
+      - systempaths=unconfined
+      - writable-cgroups=true
+    cgroup: private
+    # Graceful systemd shutdown.
+    stop_signal: SIGRTMIN+3
+    stop_grace_period: 30s
+    pids_limit: 8192
+    shm_size: "2gb"
+    tty: true
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Berlin
+    # Intel GPU (render node), FUSE, virtual input and controllers.
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+      - /dev/fuse:/dev/fuse
+      - /dev/uinput:/dev/uinput
+      - /dev/uhid:/dev/uhid
+    # Input event devices created by Sunshine and virtual controllers.
+    device_cgroup_rules:
+      - "c 13:* rwm"
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+      - /dev/input:rw,dev,mode=0755
+    volumes:
+      - /etc/localtime:/run/host-localtime:ro
+      - /sys/devices/virtual/input:/sys/devices/virtual/input:ro
+      # Appliance state: SHUI login, TLS certificate.
+      - ${APP_DATA_DIR}/data/state:/var/lib/steam-headless
+      # System journal (SHUI shows it under Services and logs).
+      - ${APP_DATA_DIR}/data/journal:/var/log/journal
+      # Home folder: Steam client, settings, Proton prefixes, saves.
+      - ${APP_DATA_DIR}/data/home:/home/steamheadless
+      # Game library.
+      - ${APP_DATA_DIR}/data/games:/mnt/games
