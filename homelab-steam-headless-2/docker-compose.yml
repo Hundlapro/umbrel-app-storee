@@ -10,6 +10,27 @@ version: "3.7"
 # (version 1) app: both use the Sunshine and Steam streaming ports.
 
 services:
+  # The Umbrel "Open" button and browsers that remember http open
+  # http://<ip>:<port>; the web UI only speaks https on 8483. This answers
+  # plain http on port 8484 (the app's port in umbrel-app.yml) and redirects
+  # to https://<same host>:8483.
+  redirect:
+    image: nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    restart: on-failure
+    network_mode: host
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        cat > /etc/nginx/conf.d/default.conf <<'EOF'
+        server {
+          listen 8484 default_server;
+          listen [::]:8484 default_server;
+          return 302 https://$$host:8483$$request_uri;
+        }
+        EOF
+        exec nginx -g 'daemon off;'
+
   desktop:
     # Upstream image, pinned by tag and digest.
     image: josh5/steam-headless:2.44.20261019.1@sha256:c60f4d7243a4d94515f722441fff90b752413bf6a45bb221c9a4ed55bc4d9108

@@ -2,7 +2,7 @@ manifestVersion: 1
 id: homelab-steam-headless-2
 category: media
 name: Steam Headless 2
-version: "2.44.20261019.1-1"
+version: "2.44.20261019.1-2"
 tagline: The new Steam Headless with KDE Plasma and its own web UI
 icon: https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/steam-icon.png
 description: >-
@@ -12,9 +12,8 @@ description: >-
   (Sunshine built in), Steam Remote Play or Steam Link.
 
 
-  Open the web UI at https://<your-umbrel-ip>:8483 (https, not http; accept
-  the self-signed certificate). The Umbrel "Open" button uses http and does
-  not work for this app.
+  The Umbrel "Open" button forwards you to the web UI at
+  https://<your-umbrel-ip>:8483. Accept the self-signed certificate.
 
 
   First start: log in as "steamheadless" with the temporary password from
@@ -29,14 +28,14 @@ description: >-
   Needs Docker Engine 28 or newer on the host. Runs on the host network with
   extra Linux capabilities, following the official Docker Compose guide.
 releaseNotes: >-
-  Adds the SYS_RESOURCE capability: without it, first setup stopped with
-  "runuser: cannot open session: Permission denied".
+  The Umbrel "Open" button now works: a small redirect on port 8484 sends
+  http to the https web UI on port 8483.
 developer: Steam-Headless
 website: https://steamheadless.com
 dependencies: []
 repo: https://github.com/Steam-Headless/docker-steam-headless
 support: https://steamheadless.com/docs/troubleshooting/
-port: 8483
+port: 8484
 gallery:
   - https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/banner.jpg
 path: ""

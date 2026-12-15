@@ -32,5 +32,6 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
 - `homelab-steam-headless-2` — Steam Headless version 2 (`josh5/steam-headless:2.44.20261019.1`,
   pinned by digest: Fedora 44, systemd, KDE Plasma on Wayland), set up from the official
   [Docker Compose guide](https://steamheadless.com/docs/installation/deployment/docker-compose).
-  Web UI on `https://<umbrel-ip>:8483` with its own login. Needs Docker 28+ on the host; do not
+  Web UI on `https://<umbrel-ip>:8483` with its own login; a small nginx on port 8484 redirects
+  the Umbrel "Open" button there. Needs Docker 28+ on the host; do not
   run it together with `homelab-steam-headless`.
