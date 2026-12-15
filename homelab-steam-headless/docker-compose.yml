@@ -19,6 +19,43 @@ services:
     # design with a new web UI on https port 8483 and do not fit this setup.
     image: josh5/steam-headless:debian-1.0.3@sha256:b682c3fbd296af7e51a313f0ee6b62fedcb02a67bb37a565e65ef37d0d936b7f
     restart: on-failure
+    # Before the image's own start (/entrypoint.sh): replace the bundled
+    # Sunshine v2026.516.143833 with v2026.914.233613, which fixes
+    # GHSA-fp6g-27w5-489j (high, local privilege escalation). No newer Debian
+    # image exists. The .deb is pinned by SHA256 and cached in
+    # data/sunshine-cache, so it downloads once. On any problem the bundled
+    # version stays and the start goes on. Inline because Umbrel copies only
+    # umbrel-app.yml and docker-compose.yml on app updates, not extra files.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        update_sunshine() {
+          local v=2026.914.233613
+          local name="sunshine_$${v}-1+debiantrixie_amd64.deb"
+          local url="https://github.com/LizardByte/Sunshine/releases/download/v$${v}/$${name}"
+          local sum=a86f858cbae57f60ecebd445402ee0295c1c057b857bd45d44c2ea2d255cbbfb
+          local deb="/var/cache/sunshine-update/$${name}"
+          local have
+          have="$$(dpkg-query -W -f='$${Version}' sunshine 2>/dev/null || true)"
+          case "$$have" in "$$v"*) echo "Sunshine $$have is up to date"; return 0 ;; esac
+          echo "**** Updating Sunshine $${have:-?} to $$v ****"
+          mkdir -p /var/cache/sunshine-update
+          if ! echo "$$sum  $$deb" | sha256sum -c --status 2>/dev/null; then
+            wget -q -O "$$deb.part" "$$url" \
+              && echo "$$sum  $$deb.part" | sha256sum -c --status \
+              && mv -f "$$deb.part" "$$deb" \
+              || { echo "Sunshine download failed; keeping $$have"; rm -f "$$deb.part"; return 0; }
+          fi
+          if dpkg -i "$$deb" >/tmp/sunshine-update.log 2>&1 \
+            || { apt-get update >>/tmp/sunshine-update.log 2>&1 && apt-get install -y -f >>/tmp/sunshine-update.log 2>&1; }; then
+            echo "Sunshine updated to $$(dpkg-query -W -f='$${Version}' sunshine)"
+          else
+            echo "Sunshine update failed; log:"; tail -n 20 /tmp/sunshine-update.log
+          fi
+        }
+        update_sunshine || true
+        exec /entrypoint.sh
     network_mode: host
     hostname: SteamHeadless
     extra_hosts:
@@ -74,10 +111,7 @@ services:
       # X11 and PulseAudio sockets.
       - ${APP_DATA_DIR}/data/sockets/.X11-unix:/tmp/.X11-unix
       - ${APP_DATA_DIR}/data/sockets/pulse:/tmp/pulse
-      # Newer Sunshine than the image bundles (security fix), installed at
-      # start before the image configures Sunshine. The package is cached in
-      # data/sunshine-cache so it downloads only once.
-      - ${APP_DATA_DIR}/update-sunshine.sh:/etc/cont-init.d/89-update_sunshine.sh:ro
+      # Cache for the newer Sunshine package (see entrypoint above).
       - ${APP_DATA_DIR}/data/sunshine-cache:/var/cache/sunshine-update
 
   # Sunshine writes its log only to a file in the home folder. This copies it
