@@ -2,7 +2,7 @@ manifestVersion: 1
 id: homelab-steam-headless-2
 category: media
 name: Steam Headless 2
-version: "2.44.20261019.1"
+version: "2.44.20261019.1-1"
 tagline: The new Steam Headless with KDE Plasma and its own web UI
 icon: https://raw.githubusercontent.com/Steam-Headless/docker-steam-headless/master/images/steam-icon.png
 description: >-
@@ -29,8 +29,8 @@ description: >-
   Needs Docker Engine 28 or newer on the host. Runs on the host network with
   extra Linux capabilities, following the official Docker Compose guide.
 releaseNotes: >-
-  First version: josh5/steam-headless 2.44.20261019.1, set up from the
-  official Docker Compose guide at steamheadless.com.
+  Adds the SYS_RESOURCE capability: without it, first setup stopped with
+  "runuser: cannot open session: Permission denied".
 developer: Steam-Headless
 website: https://steamheadless.com
 dependencies: []

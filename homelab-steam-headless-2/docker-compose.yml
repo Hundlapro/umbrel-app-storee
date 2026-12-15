@@ -23,6 +23,10 @@ services:
       - SYS_ADMIN
       - SYS_NICE
       - SYS_PTRACE
+      # Not in the official guide. On Umbrel, setup stopped with "runuser:
+      # cannot open session: Permission denied": the PAM session raises
+      # resource limits, which needs this capability.
+      - SYS_RESOURCE
     # Security options for systemd cgroups and Flatpak sandboxes.
     security_opt:
       - apparmor:unconfined
