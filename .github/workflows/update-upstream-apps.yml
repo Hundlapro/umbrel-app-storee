@@ -1,0 +1,101 @@
+name: Update upstream apps
+
+# Checks every day for new upstream versions of the apps that run upstream
+# images as they are: Steam Headless (Debian line, plus its Sunshine .deb),
+# Steam Headless 2 and macOS. See .github/scripts/update-upstream-apps.sh.
+# When something changed, it opens a pull request and merges it; umbrelOS
+# then offers the update in the App Store. Nothing is built here, so there
+# is no build to wait for.
+#
+# Manual runs can be dry runs (show the diff, change nothing). "Simulate old
+# pins" first pretends every app is one version behind, to test the update
+# path; it is always a dry run.
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily, 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only show what would change
+        type: boolean
+        default: false
+      simulate_old_pins:
+        description: "Test: pretend every app is out of date (always a dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-upstream-apps
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ inputs.dry_run || inputs.simulate_old_pins || false }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pretend the pins are old (test only)
+        if: inputs.simulate_old_pins
+        run: |
+          set -euo pipefail
+          sed -i -E 's#(josh5/steam-headless):debian-[^@ ]+@sha256:[0-9a-f]+#\1:debian-1.0.2@sha256:0000000000000000000000000000000000000000000000000000000000000000#' homelab-steam-headless/docker-compose.yml
+          sed -i -E 's#^( +local v=)[0-9.]+$#\12026.516.143833#' homelab-steam-headless/docker-compose.yml
+          sed -i -E 's#(josh5/steam-headless):2\.[^@ ]+@sha256:[0-9a-f]+#\1:2.44.20260926.1@sha256:0000000000000000000000000000000000000000000000000000000000000000#' homelab-steam-headless-2/docker-compose.yml
+          sed -i -E 's#(dockurr/macos):[^@ ]+@sha256:[0-9a-f]+#\1:3.11@sha256:0000000000000000000000000000000000000000000000000000000000000000#' homelab-macos/docker-compose.yml
+          git -c core.pager=cat diff --stat
+          git config user.name test && git config user.email test@example.invalid
+          git commit -qam "test: old pins"
+
+      - name: Look for new versions
+        id: up
+        run: |
+          set -euo pipefail
+          SUMMARY=/tmp/summary.txt bash .github/scripts/update-upstream-apps.sh
+          if [ -s /tmp/summary.txt ]; then
+            echo "Changes:"; cat /tmp/summary.txt
+            git -c core.pager=cat diff
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Everything is up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          git diff --quiet || [ -s /tmp/summary.txt ] || { echo "::error::Files changed but no summary"; exit 1; }
+
+      - name: Check the YAML files
+        if: steps.up.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          for f in homelab-steam-headless homelab-steam-headless-2 homelab-macos; do
+            python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' \
+              "$f/umbrel-app.yml" "$f/docker-compose.yml"
+          done
+          echo "YAML ok"
+
+      - name: Open and merge a pull request
+        if: steps.up.outputs.changed == 'true' && env.DRY_RUN != 'true'
+        run: |
+          set -euo pipefail
+          branch="update/upstream-apps-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -qam "Update upstream apps" -m "$(cat /tmp/summary.txt)"
+          git push -q origin "$branch"
+          {
+            echo "New upstream versions:"
+            echo
+            sed 's/^/- /' /tmp/summary.txt
+            echo
+            echo "Every image is pinned by tag and digest, the Sunshine .deb by version and the SHA-256 from its GitHub release."
+            echo "Merged automatically. Update the apps in the umbrelOS App Store once it shows the update."
+          } > /tmp/body.md
+          gh pr create --base main --head "$branch" --title "Update upstream apps" --body-file /tmp/body.md
+          gh pr merge "$branch" --squash --delete-branch
