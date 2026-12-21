@@ -8,12 +8,63 @@ services:
       APP_PORT: 3000
 
   server:
-    # Same image Umbrel's official Firefox app uses, pinned by digest.
-    image: linuxserver/firefox:1161.0build1-1xtradeb1.2404.1-ls140@sha256:8ab8f9ab356aee2b076209af3004a00bde728a8f6c44adc3b43a494561e56446
+    # Same image Umbrel's official Firefox app uses, pinned by tag and digest.
+    # ls146 brings Selkies 2.3.1, the first with one-finger scrolling.
+    image: linuxserver/firefox:1162.0.1build1-1xtradeb1.2404.1-ls146@sha256:f7726f3176001b7575c7b3999bd8d702bcfe7b0f8d43d2301c2754e8d6206675
     restart: on-failure
+    # Phone defaults, then the image's normal start (/init). Written here and
+    # not as a separate file, because Umbrel does not copy extra files on app
+    # updates. The script is added to the image's own copy of the web client.
+    # On a touch screen up to 600 px wide it sets, once per browser:
+    #   - one-finger scrolling (Selkies' default drags with the left button)
+    #   - a UI scaling that leaves Firefox at least 500 px of width; at the
+    #     phone's full density it gets about 390 and is cut off on the right
+    # Computers and tablets are left alone, and both can be changed in the side
+    # menu. If this step fails, Firefox still starts, without these defaults.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        web=/usr/share/selkies/web
+        cat > "$$web/umbrel-mobile.js" <<'EOF'
+        (function () {
+          try {
+            var side = Math.min(screen.width, screen.height);
+            if (!matchMedia('(pointer: coarse)').matches || !(side > 0 && side <= 600)) return;
+            // Selkies' own localStorage prefix (getStorageAppName).
+            var app = (location.origin + location.pathname).replace(/[^a-zA-Z0-9._-]/g, '_');
+            var done = app + '_umbrel_mobile_defaults';
+            if (localStorage.getItem(done)) return;
+            if (localStorage.getItem(app + '_touch_scroll') === null) {
+              localStorage.setItem(app + '_touch_scroll', 'true');
+            }
+            // Selkies keeps the scaling per screen, as <key>@<size>, and moves
+            // a value without a screen to the current one.
+            var picked = Object.keys(localStorage).some(function (key) {
+              return key.indexOf(app + '_scaling_dpi') === 0;
+            });
+            if (!picked) {
+              var most = 96 * side * (window.devicePixelRatio || 1) / 500;
+              var dpi = 96;
+              [120, 144, 168, 192, 216, 240, 264, 288].forEach(function (stop) {
+                if (stop <= most) dpi = stop;
+              });
+              localStorage.setItem(app + '_scaling_dpi', String(dpi));
+            }
+            localStorage.setItem(done, '1');
+          } catch (e) {
+            console.warn('Phone defaults not set:', e);
+          }
+        })();
+        EOF
+        grep -q umbrel-mobile.js "$$web/index.html" \
+          || sed -i 's|<head>|<head><script src="umbrel-mobile.js"></script>|' "$$web/index.html"
+        exec /init
     environment:
       - PUID=1000
       - PGID=1000
+      # Serve the web client with the phone defaults from above.
+      - SELKIES_WEB_ROOT=/usr/share/selkies/web
     volumes:
       - ${APP_DATA_DIR}/data/config:/config
       # Firefox saves to /config/Downloads: map it to Umbrel's Files -> Downloads,

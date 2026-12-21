@@ -2,7 +2,7 @@ manifestVersion: 1
 id: homelab-firefox
 category: networking
 name: Firefox
-version: "161.0-1"
+version: "162.0.1-1"
 tagline: Firefox in your browser, running on your Umbrel
 icon: https://getumbrel.github.io/umbrel-apps-gallery/firefox/icon.svg
 description: >-
@@ -11,11 +11,18 @@ description: >-
   are saved straight to Files -> Downloads on your Umbrel.
 
 
+  Works on phones too: tap to click, scroll with one finger, pinch to zoom, hold
+  for a right click, and type with the phone's own keyboard through the floating
+  keyboard button. The side menu also has a trackpad mode.
+
+
   Same image as the Firefox app in the official Umbrel App Store.
 releaseNotes: >-
-  Downloads now go straight to Files -> Downloads on your Umbrel.
-  Firefox 161.0 (linuxserver/firefox ls140). Firefox requires HTTPS; umbrelOS
-  opens the app over HTTPS automatically.
+  Phone support: scroll with one finger, tap to click, pinch to zoom, hold for a
+  right click, and type through the floating keyboard button. Firefox now fits
+  phone screens instead of being cut off. Both defaults apply to phones only and
+  can be changed in the side menu. Also updates Firefox from 161.0 to 162.0.1
+  (linuxserver/firefox ls146).
 developer: Mozilla Foundation
 website: https://www.mozilla.org/firefox/
 dependencies: []
