@@ -125,7 +125,8 @@ dc exec -T -u 1000 jdownloader sh -c 'echo x > /output/jd.txt'
 step "The VPN server disappears"
 sudo ip link set wgtest down
 no_internet "after the server disappeared"
-wait_state connecting 90
+# Gluetun checks once a minute and tries for two minutes.
+wait_state connecting 240
 no_internet "while reconnecting"
 sudo ip link set wgtest up
 wait_state connected 120

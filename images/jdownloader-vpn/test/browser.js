@@ -1,14 +1,23 @@
 'use strict';
 // Browser part of e2e.sh (Playwright).
+const net = require('net');
 const { chromium } = require('playwright');
 
 const { BASE, OUT, CONF, ZIP } = process.env;
 (async () => {
-  // Umbrel serves the app over https; Selkies needs a secure origin.
-  const browser = await chromium.launch({ args: [`--unsafely-treat-insecure-origin-as-secure=${BASE}`] });
+  // Umbrel serves the app over https, which Selkies needs. Browsers treat
+  // localhost the same way, so reach the app through a local port.
+  const { hostname, port } = new URL(BASE);
+  const local = net.createServer((a) => {
+    const b = net.connect(port, hostname);
+    a.on('error', () => b.destroy()).pipe(b);
+    b.on('error', () => a.destroy()).pipe(a);
+  });
+  await new Promise((r) => { local.listen(18090, '127.0.0.1', r); });
+  const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
-  await page.goto(BASE);
+  await page.goto('http://localhost:18090');
   if (process.argv[2] === 'signin') {
     await page.getByRole('radio', { name: 'CyberGhost' }).check();
     await page.setInputFiles('#certs', ZIP);
@@ -32,6 +41,8 @@ const { BASE, OUT, CONF, ZIP } = process.env;
     await page.frameLocator('#firefox iframe').locator('canvas').first().waitFor({ state: 'attached', timeout: 60000 });
     await page.waitForTimeout(15000);
     await page.screenshot({ path: `${OUT}/4-firefox.png` });
+    if (await page.frameLocator('#firefox iframe').getByText('requires a secure connection').count()) throw new Error('Firefox screen needs https');
   }
   await browser.close();
+  process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
