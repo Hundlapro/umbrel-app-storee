@@ -1,0 +1,82 @@
+name: Update JDownloader VPN app
+
+# Checks every day for new JDownloader and Firefox images for
+# homelab-jdownloader-vpn (.github/scripts/update-jdownloader-vpn.sh). A new
+# version goes onto a branch with a pull request, the whole app is tested with
+# it, kill switch included, and only then is it merged. umbrelOS then offers
+# the update. If a test fails, the pull request stays open, the store keeps the
+# old version, and the next run tries again.
+
+on:
+  schedule:
+    - cron: "47 6 * * *" # daily, 06:47 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only show what would change
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-jdownloader-vpn
+  cancel-in-progress: false
+
+env:
+  BRANCH: update/jdownloader-vpn
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.up.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          set -euo pipefail
+          SUMMARY=/tmp/summary.txt bash .github/scripts/update-jdownloader-vpn.sh
+          if [ ! -s /tmp/summary.txt ]; then
+            git diff --exit-code
+            echo "Everything is up to date."; exit 0
+          fi
+          cat /tmp/summary.txt; git -c core.pager=cat diff
+          python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' homelab-jdownloader-vpn/*.yml
+          [ "$DRY_RUN" != true ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$BRANCH"
+          git commit -qam "Update JDownloader + Firefox VPN" -m "$(cat /tmp/summary.txt)"
+          # The branch belongs to this workflow; an older attempt is replaced.
+          git push -qf origin "$BRANCH"
+          printf '%s\n\nImages are pinned by tag and digest. Merged automatically once the app test has passed.\n' \
+            "$(cat /tmp/summary.txt)" > /tmp/body.md
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number -q '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file /tmp/body.md
+          else
+            gh pr create --base main --head "$BRANCH" --title "Update JDownloader + Firefox VPN" --body-file /tmp/body.md
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: look
+    if: needs.look.outputs.commit != ''
+    uses: ./.github/workflows/test-jdownloader-vpn.yml
+    with:
+      ref: ${{ needs.look.outputs.commit }}
+
+  merge:
+    needs: [look, test]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # Only the commit that was tested.
+        run: gh pr merge "$BRANCH" --squash --delete-branch --match-head-commit "${{ needs.look.outputs.commit }}"
