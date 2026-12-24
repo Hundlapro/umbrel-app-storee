@@ -10,13 +10,13 @@ const { BASE, OUT, CONF, ZIP } = process.env;
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
   await page.goto(BASE);
   if (process.argv[2] === 'signin') {
-    await page.getByText('CyberGhost', { exact: true }).click();
+    await page.getByRole('radio', { name: 'CyberGhost' }).check();
     await page.setInputFiles('#certs', ZIP);
     await page.getByText('Zertifikat und Schlüssel gefunden.').waitFor({ timeout: 5000 });
     const countries = await page.locator('#country option').count();
     if (countries < 50) throw new Error(`only ${countries} CyberGhost countries`);
     await page.screenshot({ path: `${OUT}/1-cyberghost.png`, fullPage: true });
-    await page.getByText('Anderer Anbieter', { exact: true }).click();
+    await page.getByRole('radio', { name: 'Anderer Anbieter' }).check();
     await page.setInputFiles('#conffile', CONF);
     await page.waitForFunction(() => document.getElementById('conf').value.includes('[Peer]'));
     await page.getByRole('button', { name: 'Speichern und verbinden' }).click();
