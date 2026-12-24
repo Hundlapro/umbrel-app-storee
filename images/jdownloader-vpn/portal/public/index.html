@@ -232,7 +232,8 @@ if (regions) {
 function refresh() {
   const provider = picked('provider');
   const saved = status?.settings;
-  if (picked('method') === undefined || !METHODS[provider].includes(picked('method')) || $('methods').childElementCount !== METHODS[provider].length) {
+  const shown = [...document.querySelectorAll('input[name=method]')].map((i) => i.value);
+  if (String(shown) !== String(METHODS[provider])) {
     const keep = METHODS[provider].includes(picked('method')) ? picked('method') : METHODS[provider][0];
     radios($('methods'), 'method', METHODS[provider], METHOD_NAMES, keep);
   }
