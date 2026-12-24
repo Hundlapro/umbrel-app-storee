@@ -57,6 +57,7 @@ base="http://$ip:8090"
 # itself ends on this host, so it is not forwarded and not counted.
 sudo iptables -N LEAK; sudo iptables -I FORWARD -s "$ip" -j LEAK
 leaks() { sudo iptables -xnvL FORWARD | awk '$3=="LEAK"{print $1}'; }
+no_leaks() { local n; n=$(leaks); echo "packets outside the tunnel: $n"; [ "$n" = 0 ] || die "traffic outside the tunnel: leaks() { sudo iptables -xnvL FORWARD | awk '$3=="LEAK"{print $1}'; }"; }
 
 in_ff() { dc exec -T -u "$1" firefox "${@:2}"; }
 api() { curl -fsS -H 'x-portal: 1' -H 'content-type: application/json' "$base/api/$1" "${@:2}"; }
@@ -78,6 +79,7 @@ curl -fsS "$base/" | grep 'JDownloader' >/dev/null || die "web interface"
 in_ff 1000 curl --version >/dev/null || die "curl is missing in the Firefox image"
 in_ff 1000 python3 -c 'import socket' || die "python3 is missing in the Firefox image"
 no_internet "before the first connection"
+no_leaks "before the first connection"
 curl -s "$base/jd/" | grep 'sobald das VPN' >/dev/null || die "JDownloader waiting page"
 
 step "Firefox cannot operate the web interface; the screens are not open directly"
@@ -128,14 +130,19 @@ no_internet "after the server disappeared"
 # Gluetun checks once a minute and tries for two minutes.
 wait_state connecting 240
 no_internet "while reconnecting"
+no_leaks "without the server"
 sudo ip link set wgtest up
 wait_state connected 120
 in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet after reconnecting"
 
 step "Gluetun crashes"
 dc exec -T vpn sh -c 'kill -9 $(pidof gluetun-entrypoint)'
-no_internet "after the crash"
+# It is back within seconds, so a "no internet" check would race with that.
+# Try all the time instead, and count what gets out next to the tunnel.
+for _ in $(seq 10); do for u in 1000 0; do in_ff $u curl -s -m 1 -o /dev/null https://1.1.1.1 || true; done; done
 wait_state connected 60
+in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet after the crash"
+no_leaks "after the crash"
 
 step "Restart: connects again by itself"
 dc restart >/dev/null 2>&1
@@ -148,8 +155,7 @@ step "Disconnect"
 api disconnect -d '{}' >/dev/null
 [ "$(state)" = off ] || die "not off"
 no_internet "after disconnecting"
-echo "Packets outside the tunnel: $(leaks)"
-[ "$(leaks)" = 0 ] || die "traffic outside the tunnel"
+no_leaks "after disconnecting"
 
 step "Gluetun accepts the settings of all three providers"
 # With made-up logins: Gluetun must start and try to connect, not refuse.
