@@ -11,7 +11,8 @@ work="$(mktemp -d)"
 export APP_DATA_DIR="$work/app" UMBREL_ROOT="$work/umbrel" IMAGE="$image"
 mkdir -p "$APP_DATA_DIR" "$UMBREL_ROOT/data/storage/downloads"
 cp -r "$app/data" "$APP_DATA_DIR/"
-sudo chown -R 1000:1000 "$work"; sudo chmod 755 "$work"
+chmod 755 "$work"
+sudo chown -R 1000:1000 "$APP_DATA_DIR" "$UMBREL_ROOT"
 
 python3 - "$app/docker-compose.yml" "$work/compose.yml" <<'PY'
 import os, sys, yaml
