@@ -57,7 +57,7 @@ base="http://$ip:8090"
 # itself ends on this host, so it is not forwarded and not counted.
 sudo iptables -N LEAK; sudo iptables -I FORWARD -s "$ip" -j LEAK
 leaks() { sudo iptables -xnvL FORWARD | awk '$3=="LEAK"{print $1}'; }
-no_leaks() { local n; n=$(leaks); echo "packets outside the tunnel: $n"; [ "$n" = 0 ] || die "traffic outside the tunnel: leaks() { sudo iptables -xnvL FORWARD | awk '$3=="LEAK"{print $1}'; }"; }
+no_leaks() { local n; n=$(leaks); echo "packets outside the tunnel: $n"; [ "$n" = 0 ] || die "traffic outside the tunnel: $1"; }
 
 in_ff() { dc exec -T -u "$1" firefox "${@:2}"; }
 api() { curl -fsS -H 'x-portal: 1' -H 'content-type: application/json' "$base/api/$1" "${@:2}"; }
