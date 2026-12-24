@@ -1,6 +1,7 @@
 'use strict';
 // Build step: node locations.js <dir with provider JSON files> <output file>
-// Result: { provider: { wireguard|udp|tcp: { country: [cities] }, free: [countries] } }
+// Result: { provider: { wireguard|udp|tcp: { country: [cities] }, free: [countries],
+//   hosts: [WireGuard server names, only for Surfshark] } }
 const fs = require('fs');
 const path = require('path');
 
@@ -36,7 +37,13 @@ if (require.main === module) {
     const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
     const servers = Array.isArray(data) ? data : data.servers;
     if (!servers?.length) throw new Error(`no servers in ${file}`);
-    result[path.basename(file, '.json')] = build(servers);
+    const provider = path.basename(file, '.json');
+    // config.js asks Gluetun for NordVPN's standard servers only.
+    const usable = provider === 'nordvpn' ? servers.filter((s) => s.categories?.includes('Standard VPN servers')) : servers;
+    result[provider] = build(usable);
+    if (provider === 'surfshark') {
+      result[provider].hosts = [...new Set(servers.filter((s) => s.vpn === 'wireguard').map((s) => s.hostname))].sort();
+    }
   }
   fs.writeFileSync(target, JSON.stringify(result));
 }

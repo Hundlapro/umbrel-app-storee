@@ -146,7 +146,7 @@ dc exec -T -u 1000 jdownloader sh -c 'echo x > /output/jd.txt'
 
 disconnect
 
-step "Gluetun accepts the settings of all three providers"
+step "Gluetun accepts the settings of every provider"
 # With made-up logins: Gluetun must start and try to connect, not refuse.
 try() {
   api connect -d "$1" >/dev/null
@@ -164,6 +164,11 @@ try "{\"provider\":\"protonvpn\",\"method\":\"wgkey\",\"privateKey\":\"$k\",\"co
 try '{"provider":"protonvpn","method":"openvpn","username":"nobody","password":"nothing","country":"Netherlands"}' 'openvpn\] .*link remote'
 try "$(jq -n --rawfile c "$certs/client.crt" --rawfile k "$certs/client.key" \
   '{provider:"cyberghost",method:"openvpn",username:"nobody",password:"nothing",country:"Germany",cert:$c,key:$k}')" 'openvpn\] .*link remote'
+try "{\"provider\":\"nordvpn\",\"method\":\"wgkey\",\"privateKey\":\"$k\",\"country\":\"Germany\"}" 'wireguard\] Connecting to'
+try '{"provider":"nordvpn","method":"openvpn","username":"nobody","password":"nothing","country":"Germany"}' 'openvpn\] .*link remote'
+sed 's/^Endpoint = .*/Endpoint = de-fra.prod.surfshark.com:51820/' "$work/wg.conf" > "$work/surfshark.conf"
+try "$(jq -n --rawfile c "$work/surfshark.conf" '{provider:"surfshark",method:"wgfile",conf:$c}')" 'wireguard\] Connecting to'
+try '{"provider":"surfshark","method":"openvpn","username":"nobody","password":"nothing","country":"Germany"}' 'openvpn\] .*link remote'
 api disconnect -d '{"forget":true}' | jq -e '.settings == null' >/dev/null || die "login data not deleted"
 ! sudo grep -q nobody "$APP_DATA_DIR/data/vpn/portal.json" || die "login data still in the file"
 }

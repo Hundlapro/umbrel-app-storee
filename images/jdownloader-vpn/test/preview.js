@@ -16,6 +16,8 @@ const vpn = {
 const locations = {
   mullvad: { wireguard: { Germany: ['Berlin', 'Frankfurt'], Sweden: ['Gothenburg', 'Malmo'] }, free: [] },
   protonvpn: { wireguard: { Netherlands: ['Amsterdam'], Switzerland: ['Zurich'] }, udp: { Netherlands: [] }, tcp: { Netherlands: [] }, free: ['Netherlands'] },
+  nordvpn: { wireguard: { Germany: ['Berlin'] }, udp: { Germany: ['Berlin', 'Frankfurt'] }, tcp: { Germany: [] }, free: [] },
+  surfshark: { wireguard: { Germany: ['Berlin', 'Frankfurt'] }, udp: { Germany: [] }, tcp: { Germany: [] }, free: [], hosts: ['de-ber.prod.surfshark.com'] },
   cyberghost: { udp: { Germany: [], USA: [] }, tcp: { Germany: [] }, free: [] },
 };
 createServer({ vpn, locations, trustLocal: true }).listen(8090, '127.0.0.1', () => console.log('http://127.0.0.1:8090'));

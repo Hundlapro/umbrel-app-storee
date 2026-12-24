@@ -11,8 +11,11 @@ const METHODS = {
   mullvad: ['wgfile', 'wgkey'],
   protonvpn: ['wgfile', 'wgkey', 'openvpn'],
   cyberghost: ['openvpn'],
+  nordvpn: ['openvpn', 'wgkey'],
+  surfshark: ['wgfile', 'wgkey', 'openvpn'],
   custom: ['wgfile'],
 };
+const NEEDS_ADDRESS = ['mullvad', 'surfshark'];
 const SECRETS = ['conf', 'privateKey', 'password', 'cert', 'key'];
 
 function text(value, max = 500) {
@@ -46,7 +49,9 @@ function ipv4Addresses(value) {
   return list.join(',');
 }
 
-function parseWireguard(conf) {
+// Surfshark's files name the server instead of its address (names: true). That
+// is fine there, because Gluetun's server list knows the address.
+function parseWireguard(conf, { names = false } = {}) {
   const sections = { interface: {}, peer: {} };
   let current = null;
   let peers = 0;
@@ -71,8 +76,8 @@ function parseWireguard(conf) {
   if (!i.privatekey || !p.publickey || !p.endpoint) {
     fail('Das ist keine vollständige WireGuard-Datei (PrivateKey, PublicKey und Endpoint werden gebraucht).');
   }
-  const endpoint = /^(.+):(\d{1,5})$/.exec(p.endpoint);
-  if (!endpoint || !net.isIPv4(endpoint[1]) || Number(endpoint[2]) < 1 || Number(endpoint[2]) > 65535) {
+  const endpoint = /^([\w.-]+):(\d{1,5})$/.exec(p.endpoint);
+  if (!endpoint || !(names || net.isIPv4(endpoint[1])) || Number(endpoint[2]) < 1 || Number(endpoint[2]) > 65535) {
     fail('Der Endpoint muss eine IPv4-Adresse mit Port sein. Servernamen und IPv6 gehen hier nicht, weil sie vor dem VPN aufgelöst werden müssten.');
   }
   return {
@@ -80,7 +85,7 @@ function parseWireguard(conf) {
     addresses: ipv4Addresses(i.address ?? ''),
     publicKey: wgKey(p.publickey, 'PublicKey'),
     presharedKey: p.presharedkey ? wgKey(p.presharedkey, 'PresharedKey') : '',
-    ip: endpoint[1],
+    host: endpoint[1].toLowerCase(),
     port: endpoint[2],
   };
 }
@@ -114,11 +119,15 @@ function normalize(input, saved, locations) {
   if (method === 'wgfile') {
     s.conf = secret('conf', 20000);
     if (!s.conf) fail('Bitte eine WireGuard-Datei auswählen oder ihren Inhalt einfügen.');
-    parseWireguard(s.conf);
+    const wg = parseWireguard(s.conf, { names: provider === 'surfshark' });
+    if (provider === 'surfshark' && !input.country) {
+      if (!locations.surfshark.hosts.includes(wg.host)) fail('Den Server aus der Datei kenne ich nicht. Bitte wähle unten ein Land.');
+      s.hostname = wg.host;
+    }
   } else if (method === 'wgkey') {
     s.privateKey = wgKey(secret('privateKey') || fail('Bitte den privaten Schlüssel eingeben.'), 'Der private Schlüssel');
     s.address = line(input.address);
-    if (provider === 'mullvad' && !s.address) fail('Mullvad braucht zum Schlüssel auch die Adresse (Zeile „Address“ in der Datei).');
+    if (NEEDS_ADDRESS.includes(provider) && !s.address) fail('Dieser Anbieter braucht zum Schlüssel auch die Adresse (Zeile „Address“ in der Datei).');
     if (s.address) s.address = ipv4Addresses(s.address);
   } else {
     s.username = line(input.username) || (same && saved.username) || fail('Bitte den Benutzernamen eingeben.');
@@ -151,17 +160,17 @@ function normalize(input, saved, locations) {
 function toEnv(s) {
   const env = {};
   // A file without a chosen country connects to exactly the server in it.
-  const ownServer = s.method === 'wgfile' && !s.country;
+  const ownServer = s.method === 'wgfile' && !s.country && !s.hostname;
   env.VPN_SERVICE_PROVIDER = ownServer ? 'custom' : s.provider;
   env.VPN_TYPE = s.method === 'openvpn' ? 'openvpn' : 'wireguard';
   if (s.method === 'wgfile') {
-    const wg = parseWireguard(s.conf);
+    const wg = parseWireguard(s.conf, { names: !ownServer });
     env.WIREGUARD_PRIVATE_KEY = wg.privateKey;
     env.WIREGUARD_ADDRESSES = wg.addresses;
     if (ownServer) {
       env.WIREGUARD_PUBLIC_KEY = wg.publicKey;
       env.WIREGUARD_PRESHARED_KEY = wg.presharedKey;
-      env.WIREGUARD_ENDPOINT_IP = wg.ip;
+      env.WIREGUARD_ENDPOINT_IP = wg.host;
       env.WIREGUARD_ENDPOINT_PORT = wg.port;
     }
   } else if (s.method === 'wgkey') {
@@ -179,6 +188,9 @@ function toEnv(s) {
   }
   if (s.country) env.SERVER_COUNTRIES = s.country;
   if (s.city) env.SERVER_CITIES = s.city;
+  if (s.hostname) env.SERVER_HOSTNAMES = s.hostname;
+  // Leaves out servers that need an extra subscription, such as dedicated IP.
+  if (s.provider === 'nordvpn') env.SERVER_CATEGORIES = 'Standard VPN servers';
   if (s.free) env.FREE_ONLY = 'on';
   // Proton's server list can only be refreshed with the account password.
   if (!ownServer && s.provider !== 'protonvpn') {

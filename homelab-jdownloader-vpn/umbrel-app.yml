@@ -2,7 +2,7 @@ manifestVersion: 1
 id: homelab-jdownloader-vpn
 category: networking
 name: JDownloader + Firefox VPN
-version: "1.0.0"
+version: "1.1.0"
 tagline: JDownloader 2 and Firefox, with all traffic through your VPN
 icon: https://raw.githubusercontent.com/Hundlapro/umbrel-app-storee/main/images/jdownloader-vpn/icon.svg
 description: >-
@@ -22,13 +22,19 @@ description: >-
   - CyberGhost: OpenVPN user name, password and the ZIP file from the manual
   setup in your CyberGhost account
 
+  - NordVPN: service credentials (user name and password) or NordLynx key
+
+  - Surfshark: WireGuard file or key, or OpenVPN user name and password
+
   - Any other provider with a WireGuard file
 
 
   Pick the country in the same place. JDownloader starts after the first VPN
   connection. Downloads from both go to Files -> Downloads. Click'n'Load
   buttons on websites work, because Firefox and JDownloader share one network.
-releaseNotes: ""
+releaseNotes: >-
+  New: sign in to NordVPN and Surfshark, with country selection. Your saved
+  login stays.
 developer: Hundlapro
 website: https://github.com/Hundlapro/umbrel-app-storee
 dependencies: []
