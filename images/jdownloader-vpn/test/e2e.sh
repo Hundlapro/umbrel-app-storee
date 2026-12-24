@@ -38,7 +38,8 @@ command -v wg >/dev/null || { sudo apt-get update -q; sudo apt-get install -yq w
 skey=$(wg genkey); ckey=$(wg genkey)
 hostip=$(ip -4 route get 1.1.1.1 | grep -oP 'src \K\S+')
 sudo ip link add wgtest type wireguard
-sudo wg set wgtest listen-port 51899 private-key <(echo "$skey") peer "$(wg pubkey <<<"$ckey")" allowed-ips 10.99.0.2/32
+echo "$skey" > "$work/server.key"  # sudo closes <( )
+sudo wg set wgtest listen-port 51899 private-key "$work/server.key" peer "$(wg pubkey <<<"$ckey")" allowed-ips 10.99.0.2/32
 sudo ip addr add 10.99.0.1/24 dev wgtest
 sudo ip link set wgtest up
 sudo sysctl -qw net.ipv4.ip_forward=1
