@@ -12,6 +12,10 @@ const { execFileSync } = require('child_process');
 
 const PORT = 8090;
 const APP_UID = 1000;
+// Gluetun's mark on encrypted WireGuard packets. The kernel still counts them
+// as belonging to the app that sent the content, so they need their own rule.
+// Setting a mark takes NET_ADMIN, which JDownloader and Firefox do not have.
+const WIREGUARD_MARK = 51820;
 
 const run = (cmd, args, input) => execFileSync(cmd, args, { input, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' });
 
@@ -62,6 +66,7 @@ const guardRules = (dns) => `*mangle
 -A PREROUTING ! -i lo -p tcp -m tcp --syn ! --dport ${PORT} -j DROP
 ${dns ? '-A OUTPUT -d 127.0.0.11/32 -j DROP\n' : ''}-A OUTPUT -o lo -j ACCEPT
 -A OUTPUT -o tun0 -j ACCEPT
+-A OUTPUT -m mark --mark ${WIREGUARD_MARK} -j ACCEPT
 -A OUTPUT -m owner --uid-owner ${APP_UID} -j DROP
 COMMIT
 `;
