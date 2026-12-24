@@ -45,4 +45,5 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   interface (`images/jdownloader-vpn/`, on top of [Gluetun](https://github.com/qdm12/gluetun), built and
   tested by `.github/workflows/build-jdownloader-vpn.yml`) signs in to Mullvad and Proton VPN (WireGuard
   file or key; Proton also OpenVPN), CyberGhost (OpenVPN) or any WireGuard file, and shows both screens
-  as tabs. Kill switch included. Saves downloads to `Files -> Downloads`.
+  as tabs. Kill switch included. Saves downloads to `Files -> Downloads`. `update-jdownloader-vpn.yml`
+  looks for new JDownloader and Firefox images every day, tests the app with them and merges them.

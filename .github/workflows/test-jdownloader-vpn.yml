@@ -1,0 +1,99 @@
+name: Test JDownloader VPN app
+
+# Used by "Build JDownloader VPN image" and "Update JDownloader VPN app":
+# builds the VPN image and tests the whole app with a real WireGuard tunnel.
+# The parts run at the same time. The tested image is left as artifact "image".
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch or commit to test
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: docker/setup-buildx-action@v3
+      - id: img
+        run: |
+          ver="$(grep -m1 'ARG IMAGE_VERSION=' images/jdownloader-vpn/Dockerfile | cut -d= -f2)"
+          name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/jdownloader-vpn"
+          grep -q "image: $name:$ver\$" homelab-jdownloader-vpn/docker-compose.yml \
+            || { echo "::error::docker-compose.yml does not use $name:$ver"; exit 1; }
+          echo "ref=$name:$ver" >> "$GITHUB_OUTPUT"
+      - name: Unit tests
+        run: |
+          bash images/jdownloader-vpn/test/certs.sh /tmp/certs
+          TEST_CERTS=/tmp/certs node --test images/jdownloader-vpn/test/portal.test.js
+      - name: The update script finds newer versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sed -i -E 's#(linuxserver/firefox):[^@ ]+@sha256:[0-9a-f]+#\1:1160.0build1-1xtradeb1.2404.1-ls137@sha256:0000000000000000000000000000000000000000000000000000000000000000#
+                     s#(jlesage/jdownloader-2):[^@ ]+@sha256:[0-9a-f]+#\1:v26.11.2@sha256:0000000000000000000000000000000000000000000000000000000000000000#' homelab-jdownloader-vpn/docker-compose.yml
+          SUMMARY=/tmp/summary.txt bash .github/scripts/update-jdownloader-vpn.sh
+          cat /tmp/summary.txt; git -c core.pager=cat diff
+          grep -q 'Firefox .* and JDownloader ' /tmp/summary.txt
+          if grep 'sha256:0000' homelab-jdownloader-vpn/docker-compose.yml; then exit 1; fi
+          python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' homelab-jdownloader-vpn/*.yml
+          # A second run has nothing left to do.
+          rm /tmp/summary.txt; SUMMARY=/tmp/summary.txt bash .github/scripts/update-jdownloader-vpn.sh; [ ! -s /tmp/summary.txt ]
+          git checkout -q homelab-jdownloader-vpn
+      - uses: docker/build-push-action@v6
+        with:
+          context: images/jdownloader-vpn
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.img.outputs.ref }}
+      - run: docker save "${{ steps.img.outputs.ref }}" | gzip -1 > /tmp/image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: /tmp/image.tar.gz
+          compression-level: 0
+          retention-days: 3
+
+  app:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, outage, recovery]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: /tmp/image
+      - name: Browser for the test
+        if: matrix.part == 'screens'
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Test
+        run: |
+          docker load -q < /tmp/image/image.tar.gz | sed 's/^Loaded image: //' > /tmp/ref
+          bash images/jdownloader-vpn/test/certs.sh /tmp/certs
+          NODE_PATH=/tmp/pw/node_modules bash images/jdownloader-vpn/test/e2e.sh \
+            "$(cat /tmp/ref)" /tmp/certs /tmp/out ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-${{ matrix.part }}
+          path: /tmp/out
+          if-no-files-found: ignore

@@ -2,9 +2,12 @@
 # End to end test on a Linux host with Docker (used by the build workflow).
 # Starts the app's real docker-compose.yml, runs a WireGuard server on the
 # host, signs in through the web interface and checks that nothing leaves the
-# app outside the tunnel. usage: e2e.sh <image> <certificate dir> <output dir>
+# app outside the tunnel. The parts are independent, so they can run on several
+# machines at once: screens, outage, recovery.
+# usage: e2e.sh <image> <certificate dir> <output dir> <part>
 set -euo pipefail
 image="$1"; certs="$(realpath "$2")"; mkdir -p "$3"; out="$(realpath "$3")"
+part="$4"
 here="$(cd "$(dirname "$0")" && pwd)"
 app="$here/../../../homelab-jdownloader-vpn"
 work="$(mktemp -d)"
@@ -72,7 +75,35 @@ no_internet() {
   ! in_ff 1000 python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(4); s.sendto(bytes.fromhex("123401000001000000000000076578616d706c6503636f6d0000010001"),("127.0.0.11",53)); s.recv(512)' 2>/dev/null \
     || die "Docker DNS answers: $1"
 }
+cat > "$work/wg.conf" <<CONF
+[Interface]
+PrivateKey = $ckey
+Address = 10.99.0.2/32, fd00::2/128
+DNS = 10.99.0.1
 
+[Peer]
+PublicKey = $(wg pubkey <<<"$skey")
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = $hostip:51899
+CONF
+# Signs in without the browser; the "screens" part does it through the page.
+sign_in() {
+  step "Sign in"
+  jq -n --rawfile c "$work/wg.conf" '{provider:"custom",method:"wgfile",conf:$c}' > "$work/login.json"
+  api connect -d @"$work/login.json" >/dev/null
+  wait_state connected 60
+  in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet through the VPN"
+}
+
+disconnect() {
+step "Disconnect"
+api disconnect -d '{}' >/dev/null
+[ "$(state)" = off ] || die "not off"
+no_internet "after disconnecting"
+no_leaks "after disconnecting"
+}
+
+part_screens() {
 step "Without a VPN there is no internet"
 curl -fsS "$base/" | grep 'JDownloader' >/dev/null || die "web interface"
 [ "$(state)" = off ] || die "should be off"
@@ -89,17 +120,6 @@ done
 for p in 3000 5800 8000; do ! curl -s -m 3 -o /dev/null "http://$ip:$p/" || die "port $p is open"; done
 
 step "Sign in with a WireGuard file through the web page"
-cat > "$work/wg.conf" <<CONF
-[Interface]
-PrivateKey = $ckey
-Address = 10.99.0.2/32, fd00::2/128
-DNS = 10.99.0.1
-
-[Peer]
-PublicKey = $(wg pubkey <<<"$skey")
-AllowedIPs = 0.0.0.0/0, ::/0
-Endpoint = $hostip:51899
-CONF
 (cd "$certs" && zip -qr "$work/cyberghost.zip" ca.crt client.crt client.key)
 BASE="$base" CONF="$work/wg.conf" ZIP="$work/cyberghost.zip" OUT="$out" node "$here/browser.js" signin
 wait_state connected 60
@@ -124,38 +144,7 @@ echo "download test" | in_ff 1000 tee /config/Downloads/ff.txt >/dev/null
 dc exec -T -u 1000 jdownloader sh -c 'echo x > /output/jd.txt'
 [ -f "$UMBREL_ROOT/data/storage/downloads/jd.txt" ] || die "JDownloader downloads folder"
 
-step "The VPN server disappears"
-sudo ip link set wgtest down
-no_internet "after the server disappeared"
-# Gluetun checks once a minute and tries for two minutes.
-wait_state connecting 240
-no_internet "while reconnecting"
-no_leaks "without the server"
-sudo ip link set wgtest up
-wait_state connected 120
-in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet after reconnecting"
-
-step "Gluetun crashes"
-dc exec -T vpn sh -c 'kill -9 $(pidof gluetun-entrypoint)'
-# It is back within seconds, so a "no internet" check would race with that.
-# Try all the time instead, and count what gets out next to the tunnel.
-for _ in $(seq 10); do for u in 1000 0; do in_ff $u curl -s -m 1 -o /dev/null https://1.1.1.1 || true; done; done
-wait_state connected 60
-in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet after the crash"
-no_leaks "after the crash"
-
-step "Restart: connects again by itself"
-dc restart >/dev/null 2>&1
-ip2=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc ps -q vpn)")
-[ "$ip2" = "$ip" ] || die "address changed, the leak counter would be wrong"
-for _ in $(seq 30); do curl -fsS -m 2 "$base/alive" >/dev/null 2>&1 && break; sleep 1; done
-wait_state connected 60
-
-step "Disconnect"
-api disconnect -d '{}' >/dev/null
-[ "$(state)" = off ] || die "not off"
-no_internet "after disconnecting"
-no_leaks "after disconnecting"
+disconnect
 
 step "Gluetun accepts the settings of all three providers"
 # With made-up logins: Gluetun must start and try to connect, not refuse.
@@ -177,5 +166,47 @@ try "$(jq -n --rawfile c "$certs/client.crt" --rawfile k "$certs/client.key" \
   '{provider:"cyberghost",method:"openvpn",username:"nobody",password:"nothing",country:"Germany",cert:$c,key:$k}')" 'openvpn\] .*link remote'
 api disconnect -d '{"forget":true}' | jq -e '.settings == null' >/dev/null || die "login data not deleted"
 ! sudo grep -q nobody "$APP_DATA_DIR/data/vpn/portal.json" || die "login data still in the file"
+}
 
-echo; echo "All checks passed."
+part_outage() {
+sign_in
+step "The VPN server disappears"
+sudo ip link set wgtest down
+no_internet "after the server disappeared"
+# Gluetun checks once a minute and tries for two minutes.
+wait_state connecting 240
+no_internet "while reconnecting"
+no_leaks "without the server"
+sudo ip link set wgtest up
+wait_state connected 120
+in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet after reconnecting"
+
+no_leaks "after reconnecting"
+}
+
+part_recovery() {
+sign_in
+step "Gluetun crashes"
+dc exec -T vpn sh -c 'kill -9 $(pidof gluetun-entrypoint)'
+# It is back within seconds, so a "no internet" check would race with that.
+# Try all the time instead, and count what gets out next to the tunnel.
+for _ in $(seq 10); do for u in 1000 0; do in_ff $u curl -s -m 1 -o /dev/null https://1.1.1.1 || true; done; done
+wait_state connected 60
+in_ff 1000 curl -fsS -m 15 -o /dev/null https://example.com || die "no internet after the crash"
+no_leaks "after the crash"
+
+step "Restart: connects again by itself"
+dc restart >/dev/null 2>&1
+ip2=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc ps -q vpn)")
+[ "$ip2" = "$ip" ] || die "address changed, the leak counter would be wrong"
+for _ in $(seq 30); do curl -fsS -m 2 "$base/alive" >/dev/null 2>&1 && break; sleep 1; done
+wait_state connected 60
+
+disconnect
+}
+
+case "$part" in
+  screens | outage | recovery) "part_$part" ;;
+  *) die "unknown part: $part" ;;
+esac
+echo; echo "All checks passed: $part"
