@@ -4,7 +4,7 @@ name: Mornye Python
 tagline: Music metadata, library and downloads in a web interface
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: media
-version: "2.3.7-1"
+version: "2.3.7-2"
 port: 8475
 description: >-
   The web interface (--web mode) of Mornye Python: resolve track metadata,
@@ -26,6 +26,13 @@ description: >-
   once, log in as "mornye" with this app's full password, then enter the
   first 8 characters of that password as the VNC password. It is empty
   except while a challenge is solved.
+
+
+  To connect the phone app, turn on Mornye Link in the web interface, then
+  choose "Add computer" on the phone and enter your Umbrel's LAN IP address as
+  the host and 47710 as the port. The address shown on the Mornye Link page is
+  internal to Docker and does not work from the phone, and the phone does not
+  find the Umbrel by itself.
 developer: Mornye
 website: https://python.mornye.com/
 submitter: Hundlapro
@@ -34,7 +41,7 @@ repo: https://github.com/mornyeapp/Mornye-Python
 support: https://github.com/mornyeapp/Mornye-Python/issues
 gallery: []
 releaseNotes: >-
-  Mornye Python v2.3.7. Changes: https://github.com/mornyeapp/Mornye-Python/releases/tag/v2.3.7
+  Mornye Python v2.3.7. Changes: https://github.com/mornyeapp/Mornye-Python/releases/tag/v2.3.7 — Mornye Link now works with the phone app: port 47710 is published. On the phone, add the computer with your Umbrel's LAN IP address and port 47710.
 dependencies: []
 path: ""
 defaultUsername: ""

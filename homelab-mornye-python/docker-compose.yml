@@ -70,6 +70,10 @@ services:
     # first 8 chars). Do not forward this port to the internet.
     ports:
       - "8477:6080"
+      # Mornye Link, for the phone app: its own TLS, pairing by PIN. Must be
+      # published unchanged (same port in and out, not through app_proxy),
+      # because the phone pins Link's certificate.
+      - "47710:47710/tcp"
     environment:
       PUID: "1000"
       PGID: "1000"
@@ -79,6 +83,9 @@ services:
       MORNYE_REGISTRIES: ""
       # Optional shared-secret gate for the web GUI (upstream default: unset).
       MORNYE_WEB_TOKEN: ""
+      # Fixed Link port, matching the one published above. Link itself is
+      # switched on and off on the Mornye Link page.
+      MORNYE_LINK_PORT: "47710"
       MORNYE_DOWNLOAD_DIR: /app/downloads
       MORNYE_DATA_DIR: /home/mornye/.mornye
       MORNYE_ANIMATED_ARTWORKS_ENABLED: "0"
