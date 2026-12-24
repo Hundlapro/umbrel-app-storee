@@ -38,8 +38,9 @@ command -v wg >/dev/null || { sudo apt-get update -q; sudo apt-get install -yq w
 skey=$(wg genkey); ckey=$(wg genkey)
 hostip=$(ip -4 route get 1.1.1.1 | grep -oP 'src \K\S+')
 sudo ip link add wgtest type wireguard
-echo "$skey" > "$work/server.key"  # sudo closes <( )
-sudo wg set wgtest listen-port 51899 private-key "$work/server.key" peer "$(wg pubkey <<<"$ckey")" allowed-ips 10.99.0.2/32
+# AppArmor lets wg read keys only from here.
+sudo mkdir -p /etc/wireguard; echo "$skey" | sudo tee /etc/wireguard/e2e.key >/dev/null
+sudo wg set wgtest listen-port 51899 private-key /etc/wireguard/e2e.key peer "$(wg pubkey <<<"$ckey")" allowed-ips 10.99.0.2/32
 sudo ip addr add 10.99.0.1/24 dev wgtest
 sudo ip link set wgtest up
 sudo sysctl -qw net.ipv4.ip_forward=1
@@ -72,12 +73,12 @@ no_internet() {
 }
 
 step "Without a VPN there is no internet"
-curl -fsS "$base/" | grep -q 'JDownloader' || die "web interface"
+curl -fsS "$base/" | grep 'JDownloader' >/dev/null || die "web interface"
 [ "$(state)" = off ] || die "should be off"
 in_ff 1000 curl --version >/dev/null || die "curl is missing in the Firefox image"
 in_ff 1000 python3 -c 'import socket' || die "python3 is missing in the Firefox image"
 no_internet "before the first connection"
-curl -s "$base/jd/" | grep -q 'sobald das VPN' || die "JDownloader waiting page"
+curl -s "$base/jd/" | grep 'sobald das VPN' >/dev/null || die "JDownloader waiting page"
 
 step "Firefox cannot operate the web interface; the screens are not open directly"
 for h in 127.0.0.1 "$ip"; do
