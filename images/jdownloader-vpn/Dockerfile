@@ -4,13 +4,13 @@
 FROM qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
 
 # Raise when something in this folder changes; the image tag is this value.
-ARG IMAGE_VERSION=1.0.0
+ARG IMAGE_VERSION=1.1.0
 
 RUN apk add --no-cache nodejs tini
 COPY portal/ /portal/
 # Countries and cities to choose from, taken from Gluetun's own server list.
 RUN mkdir -p /tmp/s \
-    && for p in cyberghost protonvpn mullvad; do \
+    && for p in cyberghost protonvpn mullvad nordvpn surfshark; do \
          /gluetun-entrypoint format-servers -$p -format json -output /tmp/s/$p.json || exit 1; \
        done \
     && node /portal/locations.js /tmp/s /portal/locations.json \

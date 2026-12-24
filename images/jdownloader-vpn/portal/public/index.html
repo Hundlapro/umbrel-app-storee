@@ -149,9 +149,10 @@ pre{font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--panel);border
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const PROVIDERS = { mullvad: 'Mullvad', protonvpn: 'Proton VPN', cyberghost: 'CyberGhost', custom: 'Anderer Anbieter' };
+const PROVIDERS = { mullvad: 'Mullvad', protonvpn: 'Proton VPN', cyberghost: 'CyberGhost', nordvpn: 'NordVPN', surfshark: 'Surfshark', custom: 'Anderer Anbieter' };
 const METHODS = {
-  mullvad: ['wgfile', 'wgkey'], protonvpn: ['wgfile', 'wgkey', 'openvpn'], cyberghost: ['openvpn'], custom: ['wgfile'],
+  mullvad: ['wgfile', 'wgkey'], protonvpn: ['wgfile', 'wgkey', 'openvpn'], cyberghost: ['openvpn'],
+  nordvpn: ['openvpn', 'wgkey'], surfshark: ['wgfile', 'wgkey', 'openvpn'], custom: ['wgfile'],
 };
 const METHOD_NAMES = { wgfile: 'WireGuard-Datei', wgkey: 'WireGuard-Schlüssel', openvpn: 'Benutzername und Passwort' };
 const link = (url, name) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
@@ -161,6 +162,10 @@ const HELP = {
   protonvpn: wgHelp(`Bei Proton unter ${link('https://account.proton.me/u/0/vpn/WireGuard', 'WireGuard-Konfiguration')} (Plattform GNU/Linux) eine Datei erstellen.`),
   'protonvpn-openvpn': `<p>Proton hat dafür eigene Zugangsdaten. Du findest sie unter ${link('https://account.proton.me/u/0/vpn/OpenVpn', 'OpenVPN-Benutzername')}. Das normale Proton-Passwort geht nicht.</p>`,
   cyberghost: `<ol><li>Unter ${link('https://my.cyberghostvpn.com', 'my.cyberghostvpn.com')} die manuelle Einrichtung für ein neues Gerät öffnen und OpenVPN wählen.</li><li>Den dort angezeigten Benutzernamen und das Passwort eintragen. Das sind nicht die Daten vom Kundenkonto.</li><li>Die Konfiguration als ZIP herunterladen und hier auswählen.</li></ol>`,
+  nordvpn: `<ol><li>Im ${link('https://my.nordaccount.com', 'Nord Account')} NordVPN öffnen und unter „Erweiterte Einstellungen“ auf „NordVPN manuell einrichten“ gehen.</li><li>Den Code aus der E-Mail eingeben.</li><li>Benutzername und Passwort aus „Dienst-Zugangsdaten“ (Service credentials) hier eintragen. Das sind nicht die Daten vom Nord Account.</li></ol>`,
+  'nordvpn-wgkey': '<p>Nur für Geübte: NordVPN zeigt den privaten NordLynx-Schlüssel im Konto nicht an. Einfacher ist die Anmeldung mit Benutzername und Passwort.</p>',
+  surfshark: `<ol><li>Bei ${link('https://my.surfshark.com/vpn/manual-setup/main', 'Surfshark')} unter VPN → „Manuelle Einrichtung“ WireGuard wählen.</li><li>Zuerst ein neues Schlüsselpaar erzeugen, sonst fehlt der Schlüssel in der Datei.</li><li>Einen Standort wählen, die Datei herunterladen und hier auswählen, oder Schlüssel und Adresse daraus einfügen.</li></ol>`,
+  'surfshark-openvpn': `<p>Surfshark hat dafür eigene Zugangsdaten. Du findest sie bei ${link('https://my.surfshark.com/vpn/manual-setup/main', 'Surfshark')} unter VPN → „Manuelle Einrichtung“ → OpenVPN → „Zugangsdaten“. E-Mail und Passwort vom Konto gehen nicht.</p>`,
   custom: '<p>Geht mit jeder WireGuard-Datei, deren Endpoint eine IP-Adresse ist.</p>',
 };
 
@@ -234,7 +239,7 @@ function refresh() {
   const method = picked('method');
   $('methodbox').hidden = METHODS[provider].length < 2;
   document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== method; });
-  $('addressbox').hidden = method !== 'wgkey' || provider !== 'mullvad';
+  $('addressbox').hidden = method !== 'wgkey' || !['mullvad', 'surfshark'].includes(provider);
   $('certbox').hidden = provider !== 'cyberghost';
   $('freebox').hidden = provider !== 'protonvpn' || method === 'wgfile';
   $('places').hidden = provider === 'custom';
