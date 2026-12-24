@@ -1,6 +1,6 @@
 'use strict';
 // Runs Gluetun as a child process and keeps track of the connection.
-const { spawn, execFile } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -15,6 +15,24 @@ const HINTS = [
   [/\/dev\/net\/tun|TUN device/i, 'Das TUN-Gerät fehlt auf diesem System (/dev/net/tun).'],
   [/TLS Error|TLS key negotiation|certificate verify failed/i, 'Die verschlüsselte Verbindung kam nicht zustande. Bitte Zertifikat und Schlüssel prüfen oder TCP statt UDP versuchen.'],
 ];
+
+// Removes what Gluetun leaves behind when it crashes or is killed. With its old
+// routing rules in place it could not connect again.
+function cleanUp() {
+  const run = (cmd, ...args) => {
+    try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }); } catch { return ''; }
+  };
+  run('killall', '-9', 'openvpn2.5', 'openvpn2.6');
+  run('ip', 'link', 'del', 'tun0');
+  for (const family of ['-4', '-6']) {
+    for (const line of run('ip', family, 'rule', 'show').split('\n')) {
+      const priority = Number.parseInt(line, 10);
+      // 0, 32766 and 32767 are the kernel's own rules.
+      if (priority > 0 && priority < 32766) run('ip', family, 'rule', 'del', 'pref', String(priority));
+    }
+    for (const table of ['200', '51820']) run('ip', family, 'route', 'flush', 'table', table);
+  }
+}
 
 class Vpn {
   constructor({ dir, firewall }) {
@@ -126,6 +144,7 @@ class Vpn {
     }).then(() => {
       // Before anything else: close the network again.
       this.closeNetwork();
+      cleanUp();
       this.child = null;
       this.ip = null;
       if (child.wanted) return;
@@ -158,8 +177,6 @@ class Vpn {
       const timer = setTimeout(() => child.kill('SIGKILL'), 12_000);
       await child.gone;
       clearTimeout(timer);
-      // Left over only if Gluetun had to be killed.
-      await new Promise((r) => { execFile('ip', ['link', 'del', 'tun0'], () => r()); });
     }
     this.error = null;
     this.ip = null;
