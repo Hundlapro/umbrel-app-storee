@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>JDownloader + Firefox VPN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231a7f5a' d='M12 1 3 5v6c0 5.500 3.800 10.700 9 12 5.200-1.300 9-6.500 9-12V5z'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f3f5f4;--panel:#fff;--text:#17211d;--muted:#5a6862;--line:#d5dcd8;--field:#fff;--field-line:#87958e;
+  --accent:#16704f;--on-accent:#fff;--ok:#16704f;--wait:#8a5a00;--off:#a3312a;--bad-bg:#fbeae8;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121715;--panel:#1b221f;--text:#e8eeeb;--muted:#a0aea7;--line:#2f3a35;--field:#141a17;--field-line:#6b7a73;
+  --accent:#5cc79a;--on-accent:#08251a;--ok:#5cc79a;--wait:#e5b455;--off:#f08c83;--bad-bg:#3a201e;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+nav{display:flex;gap:4px}
+nav button{font:inherit;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:13px 12px 10px;cursor:pointer}
+nav button:hover{color:var(--text)}
+nav button[aria-selected=true]{color:var(--text);font-weight:600;border-color:var(--accent)}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;overflow:hidden}
+.pill span:last-child{overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--off);flex:none}
+[data-state=connecting] .dot{background:var(--wait)}
+[data-state=connected] .dot{background:var(--ok)}
+main{flex:1;min-height:0;position:relative}
+section{position:absolute;inset:0}
+#vpn{overflow:auto}
+iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;color:var(--off)}
+[data-state=connecting] h1{color:var(--wait)}
+[data-state=connected] h1{color:var(--ok)}
+h2{font-size:19px;margin:36px 0 14px}
+p{margin:0 0 12px}
+.muted,small{color:var(--muted);font-size:14px}
+.error{background:var(--bad-bg);padding:12px 14px;border-radius:8px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button.act{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--field-line);background:none;color:var(--text);padding:9px 16px;cursor:pointer}
+button.act.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.act:disabled{opacity:.55;cursor:default}
+fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}
+legend,label.name{display:block;font-weight:600;padding:0;margin-bottom:6px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{position:relative;cursor:pointer}
+.choices input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.choices span{display:block;padding:8px 14px;border:1px solid var(--field-line);border-radius:8px;background:var(--field)}
+.choices input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+:focus-visible,.choices input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.field{margin-bottom:18px}
+.field small{display:block;margin-top:5px}
+input[type=text],input[type=password],select,textarea{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--field-line);border-radius:8px;padding:9px 11px}
+textarea{font:13px/1.5 ui-monospace,Consolas,monospace;min-height:150px;resize:vertical}
+input[type=file]{font:inherit;font-size:15px;max-width:100%}
+.check{display:flex;gap:9px;align-items:center}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.help{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:0 0 20px}
+.help ol{margin:0;padding-left:20px}
+a{color:var(--accent)}
+details{margin-top:36px}
+summary{cursor:pointer;font-weight:600}
+pre{font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:340px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:600px){
+  header{flex-wrap:wrap;gap:0;padding:0 8px}
+  .pill{order:-1;width:100%;margin:0;padding:8px 8px 0}
+  nav button{padding:9px 10px 7px}
+  .two{grid-template-columns:1fr;gap:0}
+}
+</style>
+</head>
+<body data-state="off">
+<header>
+  <nav role="tablist" aria-label="Bereiche">
+    <button role="tab" id="t-vpn" aria-controls="vpn" aria-selected="true">VPN</button>
+    <button role="tab" id="t-jd" aria-controls="jd" aria-selected="false">JDownloader</button>
+    <button role="tab" id="t-firefox" aria-controls="firefox" aria-selected="false">Firefox</button>
+  </nav>
+  <div class="pill" role="status"><span class="dot"></span><span id="pill">Lädt …</span></div>
+</header>
+<main>
+  <section id="vpn" role="tabpanel" aria-labelledby="t-vpn">
+    <div class="wrap">
+      <h1 id="title">Lädt …</h1>
+      <p id="detail" class="muted"></p>
+      <div id="error" class="error" role="alert" hidden></div>
+      <div class="row">
+        <button class="act main" id="reconnect" hidden>Verbinden</button>
+        <button class="act" id="disconnect" hidden>Trennen</button>
+        <button class="act" id="forget" hidden>Zugangsdaten löschen</button>
+      </div>
+
+      <form id="form" autocomplete="off">
+        <h2 id="formtitle">Beim VPN anmelden</h2>
+        <fieldset><legend>Anbieter</legend><div class="choices" id="providers"></div></fieldset>
+        <fieldset id="methodbox"><legend>Anmeldung mit</legend><div class="choices" id="methods"></div></fieldset>
+        <div class="help" id="help"></div>
+
+        <div class="field" data-for="wgfile">
+          <label class="name" for="conf">WireGuard-Datei</label>
+          <p><input type="file" id="conffile" accept=".conf,.txt" aria-label="WireGuard-Datei auswählen"></p>
+          <textarea id="conf" spellcheck="false" placeholder="[Interface]&#10;PrivateKey = …&#10;Address = …&#10;&#10;[Peer]&#10;PublicKey = …&#10;Endpoint = …"></textarea>
+          <small>Datei auswählen oder den Inhalt hier einfügen.</small>
+        </div>
+        <div class="field" data-for="wgkey">
+          <label class="name" for="privateKey">Privater WireGuard-Schlüssel</label>
+          <input type="password" id="privateKey" spellcheck="false" autocomplete="off">
+          <small>Die Zeile „PrivateKey“ aus der WireGuard-Datei.</small>
+        </div>
+        <div class="field" data-for="wgkey" id="addressbox">
+          <label class="name" for="address">Adresse</label>
+          <input type="text" id="address" spellcheck="false" placeholder="10.64.0.2/32">
+          <small>Die Zeile „Address“ aus der WireGuard-Datei.</small>
+        </div>
+        <div class="two" data-for="openvpn">
+          <div class="field"><label class="name" for="username">OpenVPN-Benutzername</label><input type="text" id="username" spellcheck="false" autocapitalize="none"></div>
+          <div class="field"><label class="name" for="password">OpenVPN-Passwort</label><input type="password" id="password" autocomplete="off"></div>
+        </div>
+        <div class="field" data-for="openvpn" id="certbox">
+          <label class="name" for="certs">ZIP-Datei von CyberGhost</label>
+          <input type="file" id="certs" multiple accept=".zip,.crt,.key,.ovpn,.pem">
+          <small id="certinfo">Oder client.crt und client.key einzeln auswählen.</small>
+        </div>
+        <fieldset data-for="openvpn"><legend>Protokoll</legend><div class="choices">
+          <label><input type="radio" name="protocol" value="udp" checked><span>UDP (schneller)</span></label>
+          <label><input type="radio" name="protocol" value="tcp"><span>TCP</span></label>
+        </div></fieldset>
+        <div class="field" id="freebox"><label class="check"><input type="checkbox" id="free"> Ich nutze Proton VPN Free</label></div>
+        <div class="two" id="places">
+          <div class="field"><label class="name" for="country">Land</label><select id="country"></select></div>
+          <div class="field" id="citybox"><label class="name" for="city">Stadt</label><select id="city"></select></div>
+        </div>
+        <div id="formerror" class="error" role="alert" hidden></div>
+        <button class="act main" id="submit">Speichern und verbinden</button>
+        <p class="muted" id="keep" style="margin-top:12px" hidden>Leere Felder behalten die gespeicherten Zugangsdaten.</p>
+      </form>
+
+      <details><summary>Protokoll</summary><pre id="log"></pre></details>
+    </div>
+  </section>
+  <section id="jd" role="tabpanel" aria-labelledby="t-jd" hidden></section>
+  <section id="firefox" role="tabpanel" aria-labelledby="t-firefox" hidden></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const PROVIDERS = { mullvad: 'Mullvad', protonvpn: 'Proton VPN', cyberghost: 'CyberGhost', custom: 'Anderer Anbieter' };
+const METHODS = {
+  mullvad: ['wgfile', 'wgkey'], protonvpn: ['wgfile', 'wgkey', 'openvpn'], cyberghost: ['openvpn'], custom: ['wgfile'],
+};
+const METHOD_NAMES = { wgfile: 'WireGuard-Datei', wgkey: 'WireGuard-Schlüssel', openvpn: 'Benutzername und Passwort' };
+const link = (url, name) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
+const wgHelp = (first) => `<ol><li>${first}</li><li>Datei herunterladen und hier auswählen, oder den Schlüssel daraus einfügen.</li></ol>`;
+const HELP = {
+  mullvad: wgHelp(`Bei Mullvad unter ${link('https://mullvad.net/de/account/wireguard-config', 'WireGuard-Konfiguration')} (Plattform Linux) einen Schlüssel erzeugen.`),
+  protonvpn: wgHelp(`Bei Proton unter ${link('https://account.proton.me/u/0/vpn/WireGuard', 'WireGuard-Konfiguration')} (Plattform GNU/Linux) eine Datei erstellen.`),
+  'protonvpn-openvpn': `<p>Proton hat dafür eigene Zugangsdaten. Du findest sie unter ${link('https://account.proton.me/u/0/vpn/OpenVpn', 'OpenVPN-Benutzername')}. Das normale Proton-Passwort geht nicht.</p>`,
+  cyberghost: `<ol><li>Unter ${link('https://my.cyberghostvpn.com', 'my.cyberghostvpn.com')} die manuelle Einrichtung für ein neues Gerät öffnen und OpenVPN wählen.</li><li>Den dort angezeigten Benutzernamen und das Passwort eintragen. Das sind nicht die Daten vom Kundenkonto.</li><li>Die Konfiguration als ZIP herunterladen und hier auswählen.</li></ol>`,
+  custom: '<p>Geht mit jeder WireGuard-Datei, deren Endpoint eine IP-Adresse ist.</p>',
+};
+
+let locations = {};
+let status = null;
+let certs = {};
+
+// --- Tabs. The screens load on first use and stay open after that.
+const TABS = ['vpn', 'jd', 'firefox'];
+function show(tab) {
+  for (const t of TABS) {
+    $(t).hidden = t !== tab;
+    $(`t-${t}`).setAttribute('aria-selected', t === tab);
+    $(`t-${t}`).tabIndex = t === tab ? 0 : -1;
+  }
+  if (tab !== 'vpn' && !$(tab).firstChild) {
+    const f = document.createElement('iframe');
+    f.src = `${tab}/`;
+    f.title = tab === 'jd' ? 'JDownloader' : 'Firefox';
+    f.allow = 'clipboard-read; clipboard-write; fullscreen; autoplay; gamepad; microphone';
+    f.onload = () => f.contentWindow.focus();
+    $(tab).append(f);
+  }
+  if (tab !== 'vpn') $(tab).firstChild.contentWindow?.focus();
+  history.replaceState(null, '', tab === 'vpn' ? location.pathname : `#${tab}`);
+}
+TABS.forEach((t, i) => {
+  $(`t-${t}`).onclick = () => show(t);
+  $(`t-${t}`).onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) $(`t-${TABS[(i + step + TABS.length) % TABS.length]}`).focus();
+  };
+});
+
+// --- Form
+const picked = (name) => document.querySelector(`input[name=${name}]:checked`)?.value;
+function radios(box, name, values, names, value) {
+  box.replaceChildren(...values.map((v) => {
+    const label = document.createElement('label');
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name, value: v, checked: v === value });
+    const span = Object.assign(document.createElement('span'), { textContent: names[v] });
+    label.append(input, span);
+    return label;
+  }));
+}
+function options(select, list, first, value) {
+  select.replaceChildren(new Option(first, ''), ...list.map((o) => new Option(o.name, o.value)));
+  select.value = value;
+  if (select.selectedIndex < 0) select.value = '';
+}
+let regions;
+try { regions = new Intl.DisplayNames(['de'], { type: 'region' }); } catch { regions = null; }
+// English country name -> German, through all two-letter codes.
+const german = {};
+if (regions) {
+  const en = new Intl.DisplayNames(['en'], { type: 'region' });
+  const AZ = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  for (const a of AZ) for (const b of AZ) {
+    const n = en.of(a + b);
+    if (n !== a + b) german[n] ??= regions.of(a + b);
+  }
+  Object.assign(german, { USA: 'Vereinigte Staaten', UK: 'Vereinigtes Königreich', 'Czech Republic': 'Tschechien', Turkey: 'Türkei' });
+}
+function refresh() {
+  const provider = picked('provider');
+  const saved = status?.settings;
+  if (picked('method') === undefined || !METHODS[provider].includes(picked('method')) || $('methods').childElementCount !== METHODS[provider].length) {
+    const keep = METHODS[provider].includes(picked('method')) ? picked('method') : METHODS[provider][0];
+    radios($('methods'), 'method', METHODS[provider], METHOD_NAMES, keep);
+  }
+  const method = picked('method');
+  $('methodbox').hidden = METHODS[provider].length < 2;
+  document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== method; });
+  $('addressbox').hidden = method !== 'wgkey' || provider !== 'mullvad';
+  $('certbox').hidden = provider !== 'cyberghost';
+  $('freebox').hidden = provider !== 'protonvpn' || method === 'wgfile';
+  $('places').hidden = provider === 'custom';
+  $('help').innerHTML = HELP[`${provider}-${method}`] ?? HELP[provider];
+  $('keep').hidden = !(saved && saved.provider === provider && saved.method === method);
+
+  const kind = method === 'openvpn' ? picked('protocol') : 'wireguard';
+  const free = !$('freebox').hidden && $('free').checked;
+  const all = locations[provider]?.[kind] ?? {};
+  const countries = Object.keys(all).filter((c) => !free || locations[provider].free.includes(c))
+    .map((c) => ({ value: c, name: german[c] ?? c })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  options($('country'), countries, method === 'wgfile' ? 'Server aus der Datei' : 'Beliebig', $('country').value);
+  const cities = free ? [] : all[$('country').value] ?? [];
+  $('citybox').hidden = cities.length < 2;
+  options($('city'), cities.map((c) => ({ value: c, name: c })), 'Beliebig', $('city').value);
+}
+function fill() {
+  const s = status.settings;
+  radios($('providers'), 'provider', Object.keys(PROVIDERS), PROVIDERS, s?.provider ?? 'mullvad');
+  radios($('methods'), 'method', METHODS[s?.provider ?? 'mullvad'], METHOD_NAMES, s?.method ?? 'wgfile');
+  if (s) {
+    $('address').value = s.address ?? '';
+    $('username').value = s.username ?? '';
+    $('free').checked = Boolean(s.free);
+    if (s.protocol) document.querySelector(`input[name=protocol][value=${s.protocol}]`).checked = true;
+  }
+  refresh();
+  if (s) { $('country').value = s.country ?? ''; refresh(); $('city').value = s.city ?? ''; }
+}
+$('form').addEventListener('change', (e) => { if (e.target.type !== 'file') refresh(); });
+$('conffile').onchange = async (e) => { const f = e.target.files[0]; if (f) $('conf').value = await f.text(); };
+
+// Reads the files of a ZIP archive (stored or deflated).
+async function unzip(file) {
+  const buf = await file.arrayBuffer();
+  const v = new DataView(buf);
+  let end = buf.byteLength - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end -= 1;
+  if (end < 0) throw new Error('Das ist keine gültige ZIP-Datei.');
+  const out = [];
+  let at = v.getUint32(end + 16, true);
+  for (let n = v.getUint16(end + 10, true); n > 0; n -= 1) {
+    const method = v.getUint16(at + 10, true);
+    const size = v.getUint32(at + 20, true);
+    const nameLen = v.getUint16(at + 28, true);
+    const local = v.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, at + 46, nameLen));
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    if (size && size < 200000 && /\.(crt|key|ovpn|pem|conf)$/i.test(name)) {
+      let stream = new Blob([new Uint8Array(buf, start, size)]).stream();
+      if (method === 8) stream = stream.pipeThrough(new DecompressionStream('deflate-raw'));
+      out.push({ name, text: await new Response(stream).text() });
+    }
+    at += 46 + nameLen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  return out;
+}
+$('certs').onchange = async (e) => {
+  certs = {};
+  const info = $('certinfo');
+  try {
+    const files = [];
+    for (const f of e.target.files) {
+      if (/\.zip$/i.test(f.name)) files.push(...await unzip(f));
+      else files.push({ name: f.name, text: await f.text() });
+    }
+    for (const { name, text } of files) {
+      const key = /-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]+?-----END (?:RSA )?PRIVATE KEY-----/.exec(text);
+      if (key) certs.key = key[0];
+      const own = /\.ovpn$/i.test(name) ? /<cert>([\s\S]+?)<\/cert>/.exec(text)?.[1] ?? '' : text;
+      const cert = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/.exec(own);
+      if (cert && !/(^|\/)ca\.(crt|pem)$/i.test(name)) certs.cert = cert[0];
+    }
+    const missing = [!certs.cert && 'client.crt', !certs.key && 'client.key'].filter(Boolean);
+    info.textContent = missing.length ? `Es fehlt noch: ${missing.join(' und ')}. Bitte alle Dateien zusammen auswählen.` : 'Zertifikat und Schlüssel gefunden.';
+  } catch (err) {
+    info.textContent = err.message;
+  }
+};
+
+// --- Talking to the server
+async function api(path, body) {
+  const r = await fetch(`api/${path}`, body && { method: 'POST', headers: { 'content-type': 'application/json', 'x-portal': '1' }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error ?? 'Die App antwortet nicht. Bitte die Seite neu laden.');
+  return data;
+}
+function render(s) {
+  status = s;
+  const b = document.body;
+  b.dataset.state = s.state;
+  const place = s.ip ? [s.ip.city, german[s.ip.country] ?? s.ip.country].filter(Boolean).join(', ') : '';
+  const name = s.settings ? PROVIDERS[s.settings.provider] : '';
+  $('title').textContent = { off: 'VPN ist aus', connecting: 'Verbindung wird aufgebaut', connected: 'VPN ist verbunden' }[s.state];
+  $('pill').textContent = { off: 'VPN aus, kein Internet', connecting: 'Verbindet …', connected: ['Geschützt', place].filter(Boolean).join(' · ') }[s.state];
+  $('detail').textContent = s.state === 'connected'
+    ? [name, place, s.ip && `IP-Adresse ${s.ip.address}`].filter(Boolean).join(' · ')
+    : 'JDownloader und Firefox haben kein Internet, bis das VPN verbunden ist.';
+  $('error').textContent = s.error ?? '';
+  $('error').hidden = !s.error;
+  $('reconnect').hidden = !(s.state === 'off' && s.settings);
+  $('disconnect').hidden = s.state === 'off';
+  $('forget').hidden = !s.settings;
+  $('formtitle').textContent = s.settings ? 'Zugang oder Land ändern' : 'Beim VPN anmelden';
+  const log = $('log');
+  const text = s.log.join('\n');
+  if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
+}
+async function busy(button, fn) {
+  button.disabled = true;
+  try { await fn(); } finally { button.disabled = false; }
+}
+const failed = (e) => { $('error').textContent = e.message; $('error').hidden = false; };
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  busy($('submit'), async () => {
+    $('formerror').hidden = true;
+    try {
+      const value = (id) => $(id).value;
+      render(await api('connect', {
+        provider: picked('provider'), method: picked('method'), protocol: picked('protocol'),
+        conf: value('conf'), privateKey: value('privateKey'), address: value('address'),
+        username: value('username'), password: value('password'), ...certs,
+        free: !$('freebox').hidden && $('free').checked,
+        country: value('country'), city: value('city'),
+      }));
+      for (const id of ['conf', 'privateKey', 'password', 'conffile', 'certs']) $(id).value = '';
+      certs = {};
+      refresh();
+      $('vpn').scrollTo({ top: 0 });
+    } catch (err) {
+      $('formerror').textContent = err.message;
+      $('formerror').hidden = false;
+    }
+  });
+};
+$('reconnect').onclick = (e) => busy(e.target, () => api('connect', { reuse: true }).then(render, failed));
+$('disconnect').onclick = (e) => busy(e.target, () => api('disconnect', {}).then(render, failed));
+$('forget').onclick = (e) => {
+  if (!confirm('VPN trennen und die gespeicherten Zugangsdaten löschen?')) return;
+  busy(e.target, () => api('disconnect', { forget: true }).then((s) => { render(s); fill(); }, failed));
+};
+
+(async () => {
+  try {
+    [locations, status] = await Promise.all([api('locations'), api('status')]);
+    fill();
+    render(status);
+  } catch (e) { failed(e); }
+  const tab = location.hash.slice(1);
+  if (TABS.includes(tab)) show(tab);
+  setInterval(async () => {
+    try { render(await api('status')); } catch {
+      document.body.dataset.state = 'off';
+      $('pill').textContent = 'App antwortet nicht';
+    }
+  }, 3000);
+})();
+</script>
+</body>
+</html>

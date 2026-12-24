@@ -1,0 +1,44 @@
+manifestVersion: 1
+id: homelab-jdownloader-vpn
+category: networking
+name: JDownloader + Firefox VPN
+version: "1.0.0"
+tagline: JDownloader 2 and Firefox, with all traffic through your VPN
+icon: https://raw.githubusercontent.com/Hundlapro/umbrel-app-storee/main/images/jdownloader-vpn/icon.svg
+description: >-
+  JDownloader 2 and a full Firefox browser in one app. Everything both of them
+  send goes through your VPN. If the VPN is off or drops, they have no internet
+  at all (kill switch), and names are looked up through the VPN too.
+
+
+  Sign in on the VPN tab:
+
+
+  - Mullvad: WireGuard file or key
+
+  - Proton VPN: WireGuard file or key, or OpenVPN user name and password (also
+  for the free plan)
+
+  - CyberGhost: OpenVPN user name, password and the ZIP file from the manual
+  setup in your CyberGhost account
+
+  - Any other provider with a WireGuard file
+
+
+  Pick the country in the same place. JDownloader starts after the first VPN
+  connection. Downloads from both go to Files -> Downloads. Click'n'Load
+  buttons on websites work, because Firefox and JDownloader share one network.
+releaseNotes: ""
+developer: Hundlapro
+website: https://github.com/Hundlapro/umbrel-app-storee
+dependencies: []
+repo: https://github.com/Hundlapro/umbrel-app-storee
+support: https://github.com/Hundlapro/umbrel-app-storee/issues
+port: 8580
+gallery: []
+path: ""
+requiresHttps: true
+defaultUsername: ""
+defaultPassword: ""
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee

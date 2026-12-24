@@ -1,0 +1,74 @@
+version: "3.7"
+
+# JDownloader 2 and Firefox behind a VPN. Both run inside the network of the
+# "vpn" container (network_mode: service:vpn) and have no network of their
+# own: without a VPN connection they have no internet. That container is
+# Gluetun plus the web interface from images/jdownloader-vpn/, which signs in
+# to the VPN and shows both screens. Only that interface can be reached from
+# outside, behind Umbrel's login.
+
+services:
+  app_proxy:
+    environment:
+      # <app-id>_<service>_1
+      APP_HOST: homelab-jdownloader-vpn_vpn_1
+      APP_PORT: 8090
+
+  vpn:
+    image: ghcr.io/hundlapro/jdownloader-vpn:1.0.0
+    restart: on-failure
+    stop_grace_period: 20s
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TZ=Europe/Berlin
+    volumes:
+      # VPN settings, including the login data.
+      - ${APP_DATA_DIR}/data/vpn:/gluetun
+
+  jdownloader:
+    image: jlesage/jdownloader-2:v26.12.2@sha256:77052c3f0523ca7f2401ba63761cb7cc12f4a9816a75af543f0f967af36523d2
+    restart: on-failure
+    network_mode: service:vpn
+    # The kill switch is active once "vpn" is healthy.
+    depends_on:
+      vpn:
+        condition: service_healthy
+    # JDownloader updates itself on its first start and needs the internet for
+    # it, so it waits for the first VPN connection.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        echo "Waiting for the VPN"
+        until wget -q -O /dev/null http://127.0.0.1:8090/connected 2>/dev/null; do sleep 3; done
+        exec /init
+    environment:
+      - USER_ID=1000
+      - GROUP_ID=1000
+      - TZ=Europe/Berlin
+      - KEEP_APP_RUNNING=1
+      - JDOWNLOADER_MAX_MEM=1G
+    volumes:
+      - ${APP_DATA_DIR}/data/jdownloader:/config
+      # Files -> Downloads on Umbrel.
+      - ${UMBREL_ROOT}/data/storage/downloads:/output
+
+  firefox:
+    image: linuxserver/firefox:1162.0.2build1-1xtradeb1.2404.1-ls147@sha256:f580b0b3ed725d1ecb46c700c30b1d85532a26a40f7bf2ba20f9c1fbf107525f
+    restart: on-failure
+    network_mode: service:vpn
+    depends_on:
+      vpn:
+        condition: service_healthy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Berlin
+      - SUBFOLDER=/firefox/
+    volumes:
+      - ${APP_DATA_DIR}/data/firefox:/config
+      - ${UMBREL_ROOT}/data/storage/downloads:/config/Downloads
+    shm_size: "1gb"
