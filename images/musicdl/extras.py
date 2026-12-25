@@ -6,6 +6,8 @@
   serves unprotected show up.
 - HLS playlists (SoundCloud, YouTube Music) are saved to a file with ffmpeg,
   so they can be played and downloaded.
+- Tracks whose server states no length are fetched whole before playing, so
+  the player shows their length and can seek.
 - Lyrics and tags: the track is looked up in Apple's public iTunes search,
   synced lyrics for the matching song come from api.zarz.moe, and downloads get
   title, artist, album, date, genre, track number, cover and lyrics written
@@ -124,6 +126,43 @@ def hls_response(token, entry):
                 return 'upstream error', 502
             _trim_cache()
     return send_file(path, mimetype=MIME[ext], conditional=True)
+
+
+# ---------------------------------------------------------------------------
+# servers that state no length
+# ---------------------------------------------------------------------------
+def _buffer_file(token, entry):
+    ext = str(entry['song_info'].ext or 'mp3').lstrip('.').lower()
+    mimetype = {**MIME, 'aac': 'audio/aac', 'ape': 'audio/x-ape'}.get(ext, 'application/octet-stream')
+    return os.path.join(CACHE_DIR, f'{token}.{ext}'), mimetype
+
+
+def cached_response(token, entry):
+    '''The buffered file of a track, seekable, or None if there is none.'''
+    path, mimetype = _buffer_file(token, entry)
+    return send_file(path, mimetype=mimetype, conditional=True) if os.path.exists(path) else None
+
+
+def buffered_response(token, entry, upstream):
+    '''Without a length the player cannot seek: take the whole track first.'''
+    path, mimetype = _buffer_file(token, entry)
+    part = f'{path}.part'
+    with upstream, _lock_for(token):
+        if not os.path.exists(path):
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            try:
+                with open(part, 'wb') as out:
+                    for chunk in upstream.iter_content(chunk_size=64 * 1024):
+                        out.write(chunk)
+                os.replace(part, path)
+            except Exception as err:
+                print(f'stream error ({entry["source"]}): {err!r}', flush=True)
+                return 'upstream error', 502
+            finally:
+                with suppress(FileNotFoundError):
+                    os.remove(part)
+            _trim_cache()
+    return send_file(path, mimetype=mimetype, conditional=True)
 
 
 def _trim_cache():

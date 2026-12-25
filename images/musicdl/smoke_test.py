@@ -113,6 +113,29 @@ register("plain", f"{base}/plain.mp3", "mp3")
 resp = client.get("/api/stream/hls", headers={"Range": "bytes=0-99"})
 assert resp.status_code == 206 and len(resp.data) == 100, (resp.status_code, len(resp.data))
 assert client.get("/api/lyric/hls").get_json() == {"lyric": "[00:00.50]line"}
+
+
+class NoLength(http.server.BaseHTTPRequestHandler):
+    """A server that states no length and ignores Range."""
+
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        with open(f"{media}/plain.mp3", "rb") as audio:
+            self.wfile.write(audio.read())
+
+
+unsized = http.server.ThreadingHTTPServer(("127.0.0.1", 0), NoLength)
+threading.Thread(target=unsized.serve_forever, daemon=True).start()
+register("unsized", f"http://127.0.0.1:{unsized.server_address[1]}/a.mp3", "mp3")
+size = os.path.getsize(f"{media}/plain.mp3")
+for attempt in ("fetched", "cached"):
+    resp = client.get("/api/stream/unsized", headers={"Range": "bytes=0-99"})
+    assert resp.status_code == 206 and len(resp.data) == 100, (attempt, resp.status_code, len(resp.data))
+    assert resp.headers["Content-Range"] == f"bytes 0-99/{size}", (attempt, resp.headers["Content-Range"])
+    if attempt == "fetched":
+        unsized.shutdown()
+        unsized.server_close()
 for token in ("hls", "plain"):
     app.run_download(token, token)
     record = app._get_dl(token)

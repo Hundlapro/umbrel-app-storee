@@ -194,6 +194,23 @@ replace(
     """        return 'no audio url', 404
     if extras.needs_ffmpeg(entry):
         return extras.hls_response(token, entry)
+    cached = extras.cached_response(token, entry)
+    if cached:
+        return cached
+""",
+)
+# Some servers state no length. The player then shows 0:00 and cannot seek.
+replace(
+    """    for h in ('Content-Length', 'Content-Range'):
+        if h in up.headers:
+            resp_headers[h] = up.headers[h]
+""",
+    """    for h in ('Content-Length', 'Content-Range'):
+        if h in up.headers:
+            resp_headers[h] = up.headers[h]
+
+    if up.status_code == 200 and 'Content-Length' not in up.headers:
+        return extras.buffered_response(token, entry, up)
 """,
 )
 replace(
