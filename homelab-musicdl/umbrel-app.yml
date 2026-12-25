@@ -4,7 +4,7 @@ name: musicdl (Soundtrack)
 tagline: Search, play and download music in your browser
 icon: https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/docs/logo.png
 category: media
-version: "2.14.2-7f7ec14-p4"
+version: "2.14.2-7f7ec14-p5"
 port: 8478
 description: >-
   musicdl with its official web interface "Soundtrack": search music, play it
