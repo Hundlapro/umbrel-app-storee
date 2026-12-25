@@ -3,13 +3,15 @@
 1. Offer more musicdl sources than the four Chinese ones upstream lists.
    Left out on purpose: sources that need a paid account or that strip
    copy protection (Spotify, Deezer, TIDAL, Qobuz, Apple Music), sources
-   that need the N_m3u8DL-RE binary for downloads (MOOV, SoundCloud), and the
-   third-party mirror sites.
+   that need the N_m3u8DL-RE binary for downloads (MOOV), and the
+   third-party mirror sites. SoundCloud is offered with its DRM decryption
+   switched off (extras.py).
 2. Build one musicdl client per source, lazily, so a source that fails to
    start only breaks itself instead of the whole search.
 3. Download tracks whose URL is not a plain http link (YouTube streams,
-   HLS playlists) through musicdl's own downloader.
+   HLS playlists) through ffmpeg or musicdl's own downloader.
 4. Fix searching with the PyPI release (see 2b) and log search errors.
+5. Hook in extras.py: lyrics, tags in downloads and HLS playback.
 
 Every replacement checks that the upstream text is still there, so a change
 upstream fails the build instead of producing a silently broken image.
@@ -34,6 +36,7 @@ SOURCES = [
     ("KuwoMusicClient", "Kuwo", "Kuwo"),
     ("QQMusicClient", "QQ Music", "QQ"),
     ("YouTubeMusicClient", "YouTube Music", "YouTube"),
+    ("SoundCloudMusicClient", "SoundCloud", "SoundCloud"),
     ("JamendoMusicClient", "Jamendo", "Jamendo"),
     ("FMAMusicClient", "Free Music Archive", "FMA"),
     ("BilibiliMusicClient", "Bilibili", "Bilibili"),
@@ -144,16 +147,22 @@ replace(
         source = entry['source']
         sub = os.path.join(DOWNLOAD_DIR, SUPPORTED_SOURCES.get(source, {}).get('short', source))
         os.makedirs(sub, exist_ok=True)
-        ext = (str(song.ext) or 'mp3').lstrip('.')
+        ffmpeg = extras.needs_ffmpeg(entry)
+        ext = extras.audio_ext(song) if ffmpeg else (str(song.ext) or 'mp3').lstrip('.')
         fname = f"{_safe_name(str(song.song_name))} - {_safe_name(str(song.singers))}.{ext}"
         song.work_dir, song._save_path = sub, os.path.join(sub, fname)
         _set_dl(download_id, status='downloading', total=0, downloaded=0, name=fname, path=song._save_path)
-        done = []
-        _call(MANAGER.client(source)._download, song_info=song, request_overrides={}, downloaded_song_infos=done,
-              progress=_NullProgress(), song_progress_id=0, auto_supplement_song=False)
-        if not done or not os.path.exists(done[0].save_path):
-            raise RuntimeError('musicdl could not download this track')
-        path = done[0].save_path
+        if ffmpeg:
+            path = song._save_path
+            extras.fetch_hls(entry, path)
+        else:
+            done = []
+            _call(MANAGER.client(source)._download, song_info=song, request_overrides={}, downloaded_song_infos=done,
+                  progress=_NullProgress(), song_progress_id=0, auto_supplement_song=False)
+            if not done or not os.path.exists(done[0].save_path):
+                raise RuntimeError('musicdl could not download this track')
+            path = done[0].save_path
+        extras.tag(entry, path)
         size = os.path.getsize(path)
         _set_dl(download_id, status='done', downloaded=size, total=size, speed=0,
                 name=os.path.basename(path), path=path)
@@ -162,6 +171,37 @@ replace(
 
 
 def _set_dl(download_id, **fields):""",
+)
+
+# 5. extras.py: SoundCloud without DRM, lyrics, tags, HLS playback
+replace(
+    """from musicdl import musicdl
+""",
+    """from musicdl import musicdl
+
+import extras
+
+extras.restrict_soundcloud()
+""",
+)
+replace(
+    """    return jsonify({'lyric': getattr(entry['song_info'], 'lyric', '') or ''})""",
+    """    return jsonify({'lyric': extras.lyrics(entry)})""",
+)
+replace(
+    """        return 'no audio url', 404
+""",
+    """        return 'no audio url', 404
+    if extras.needs_ffmpeg(entry):
+        return extras.hls_response(token, entry)
+""",
+)
+replace(
+    """            os.replace(tmp, path)
+""",
+    """            os.replace(tmp, path)
+            extras.tag(entry, path)
+""",
 )
 
 open(PATH, "w", encoding="utf-8").write(src)

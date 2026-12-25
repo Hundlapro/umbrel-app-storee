@@ -1,6 +1,7 @@
 # musicdl (https://github.com/CharlesPikachu/musicdl) with its official web
 # UI example "Soundtrack" (examples/claudeai-modern-web-music-player),
-# patched by patch_webui.py to offer more sources.
+# patched by patch_webui.py to offer more sources, with extras.py for lyrics,
+# tags and HLS playback.
 # musicdl is licensed under the PolyForm Noncommercial License 1.0.0.
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
@@ -10,7 +11,7 @@ ARG MUSICDL_VERSION=2.14.2
 ARG WEBUI_COMMIT=7f7ec14f0b1a2360316721efd4ed0c2b1d30b072
 # Raise by one when patch_webui.py or this file change in a way the app
 # should be updated for.
-ARG PATCH_REV=3
+ARG PATCH_REV=4
 # The workflows tag the image and set the app version to
 # <MUSICDL_VERSION>-<first 7 characters of WEBUI_COMMIT>-p<PATCH_REV>;
 # update-musicdl.yml keeps MUSICDL_VERSION and WEBUI_COMMIT current.
@@ -34,6 +35,7 @@ ADD https://raw.githubusercontent.com/CharlesPikachu/musicdl/${WEBUI_COMMIT}/exa
 ADD https://raw.githubusercontent.com/CharlesPikachu/musicdl/${WEBUI_COMMIT}/examples/claudeai-modern-web-music-player/static/app.js /app/static/app.js
 ADD https://raw.githubusercontent.com/CharlesPikachu/musicdl/${WEBUI_COMMIT}/LICENSE /app/LICENSE
 COPY patch_webui.py smoke_test.py /build/
+COPY extras.py /app/
 
 # Patch the web UI, then fail the build now, not at runtime, if it does not
 # import, if a source is unknown to musicdl, or if /api/sources is wrong.
