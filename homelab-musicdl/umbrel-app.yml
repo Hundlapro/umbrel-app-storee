@@ -4,7 +4,7 @@ name: musicdl (Soundtrack)
 tagline: Search, play and download music in your browser
 icon: https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/docs/logo.png
 category: media
-version: "2.14.2-7f7ec14-p6"
+version: "2.14.2-7f7ec14-p7"
 port: 8478
 description: >-
   musicdl with its official web interface "Soundtrack": search music, play it
@@ -15,19 +15,10 @@ description: >-
   next to the rest of your music library.
 
 
-  The web interface searches 19 sources: Migu (on by default), NetEase
-  Cloud Music, Kuwo, QQ Music, YouTube Music, SoundCloud, Jamendo, Free
-  Music Archive, Bilibili, Kugou, JOOX, JioSaavn, Qianqian, 5sing,
-  StreetVoice, Bodian, Soda Music, Suno and OpenGameArt. Pick them per
-  search. Some may return nothing from your region, and some tracks without
-  a direct link can be downloaded but not played in the browser. SoundCloud
-  only lists tracks it serves without copy protection.
-
-
-  Downloads get title, artist, album, year, genre, cover and lyrics written
-  into the file when the track can be identified. For that and for lyrics,
-  the app sends the title and artist to Apple's iTunes search and the
-  matching Apple Music song ID to api.zarz.moe.
+  The web interface searches four sources: Migu (on by default), NetEase
+  Cloud Music, Kuwo and QQ Music. These are Chinese platforms; from outside
+  China many tracks may be unavailable. The other sources musicdl supports
+  are only available on its command line.
 
 
   musicdl is licensed for noncommercial use only (PolyForm Noncommercial
@@ -42,9 +33,10 @@ support: https://github.com/CharlesPikachu/musicdl/issues
 gallery:
   - https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/examples/claudeai-modern-web-music-player/screenshot.png
 releaseNotes: >-
-  Adds SoundCloud, synced lyrics from api.zarz.moe, and title, artist,
-  album, cover and lyrics written into downloaded files. YouTube Music tracks now
-  show their length and can be seeked.
+  Back to musicdl's own web interface with its four sources (Migu, NetEase
+  Cloud Music, Kuwo, QQ Music). SoundCloud, YouTube Music, the other added
+  sources and the lyrics and tag lookup are gone. The fix that lets search
+  work stays.
 dependencies: []
 path: ""
 defaultUsername: ""
