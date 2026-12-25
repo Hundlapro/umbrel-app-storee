@@ -8,12 +8,10 @@ import threading
 
 sys.path.insert(0, "/app")
 import app  # noqa: E402
-from musicdl import musicdl as musicdl_module  # noqa: E402
-from musicdl.modules import MusicClientBuilder  # noqa: E402
+from musicdl.modules import BuildMusicClient, LoggerHandle, MusicClientBuilder  # noqa: E402
 
-# The names the ClientManager relies on must exist on that module.
-assert hasattr(musicdl_module, "BuildMusicClient"), "musicdl.BuildMusicClient missing"
-assert hasattr(musicdl_module, "LoggerHandle"), "musicdl.LoggerHandle missing"
+# The names the ClientManager imports must exist.
+assert callable(BuildMusicClient) and callable(LoggerHandle)
 
 unknown = [s for s in app.SUPPORTED_SOURCES if s not in MusicClientBuilder.REGISTERED_MODULES]
 assert not unknown, f"sources unknown to musicdl: {unknown}"
