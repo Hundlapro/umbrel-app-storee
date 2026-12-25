@@ -65,6 +65,7 @@ print("soundcloud ok: unprotected full tracks only")
 # Matching a track to its release.
 upload = SimpleNamespace(singers="Queen Official", song_name="Queen - Bohemian Rhapsody (Official Video)")
 assert ("Queen", "Bohemian Rhapsody") in extras._candidates(upload)
+assert extras._clean("On & On (feat. Daniel Levi) [NCS Release]") == "On & On"
 release = {"trackName": "Bohemian Rhapsody - Remastered 2011", "artistName": "Queen", "trackTimeMillis": 354000}
 assert extras._matches(release, "Queen", "Bohemian Rhapsody", 355)
 assert not extras._matches(release, "Queen", "Bohemian Rhapsody", 200)

@@ -39,7 +39,7 @@ CACHE_FILES = 20
 
 # Bracketed additions that do not say which recording it is ...
 NOISE = re.compile(r'official|video|audio|lyric|visuali[sz]er|remaster|free download|out now|'
-                   r'premiere|prod\.|feat\b|ft\.|\bhd\b|\bhq\b|\b4k\b|\bmv\b', re.IGNORECASE)
+                   r'premiere|release\b|prod\.|feat\b|ft\.|\bhd\b|\bhq\b|\b4k\b|\bmv\b', re.IGNORECASE)
 # ... unless they also name a different one.
 VERSION = re.compile(r'mix\b|live|acoustic|instrumental|edit\b|version|cover|karaoke|sped|slowed|demo',
                      re.IGNORECASE)
@@ -213,9 +213,10 @@ def details(entry):
         if 'details' in entry:
             return entry['details']
         song = entry['song_info']
+        # SoundCloud links its 100 px artwork; the same image exists at 500 px.
+        cover = _text(song.cover_url).replace('-large.jpg', '-t500x500.jpg')
         found = {'title': _text(song.song_name), 'artist': _text(song.singers), 'album': _text(song.album),
-                 'cover_url': _text(song.cover_url), 'date': '', 'genre': '', 'track': '', 'disc': '',
-                 'lyrics': ''}
+                 'cover_url': cover, 'date': '', 'genre': '', 'track': '', 'disc': '', 'lyrics': ''}
         complete, release = True, None
         try:
             release = find_release(song)

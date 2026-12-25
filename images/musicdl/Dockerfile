@@ -11,7 +11,7 @@ ARG MUSICDL_VERSION=2.14.2
 ARG WEBUI_COMMIT=7f7ec14f0b1a2360316721efd4ed0c2b1d30b072
 # Raise by one when patch_webui.py or this file change in a way the app
 # should be updated for.
-ARG PATCH_REV=4
+ARG PATCH_REV=5
 # The workflows tag the image and set the app version to
 # <MUSICDL_VERSION>-<first 7 characters of WEBUI_COMMIT>-p<PATCH_REV>;
 # update-musicdl.yml keeps MUSICDL_VERSION and WEBUI_COMMIT current.
@@ -39,9 +39,12 @@ COPY extras.py /app/
 
 # Patch the web UI, then fail the build now, not at runtime, if it does not
 # import, if a source is unknown to musicdl, or if /api/sources is wrong.
+# The check runs as the user the app runs as, and what it leaves in /tmp stays
+# out of the image (a root-owned cache folder there broke playback once).
 RUN python /build/patch_webui.py /app/app.py \
     && chmod -R a+rX /app && mkdir -p /app/downloads && chmod 1777 /app/downloads \
-    && cd /tmp && python /build/smoke_test.py
+    && cd /tmp && HOME=/tmp setpriv --reuid=1000 --regid=1000 --clear-groups python /build/smoke_test.py \
+    && rm -rf /tmp/*
 
 # Its own start block binds to 127.0.0.1 only; run the same Flask app on all
 # interfaces instead, so Umbrel's app proxy can reach it.
