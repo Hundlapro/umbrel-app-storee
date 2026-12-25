@@ -8,7 +8,12 @@ import threading
 
 sys.path.insert(0, "/app")
 import app  # noqa: E402
+from musicdl import musicdl as musicdl_module  # noqa: E402
 from musicdl.modules import MusicClientBuilder  # noqa: E402
+
+# The names the ClientManager relies on must exist on that module.
+assert hasattr(musicdl_module, "BuildMusicClient"), "musicdl.BuildMusicClient missing"
+assert hasattr(musicdl_module, "LoggerHandle"), "musicdl.LoggerHandle missing"
 
 unknown = [s for s in app.SUPPORTED_SOURCES if s not in MusicClientBuilder.REGISTERED_MODULES]
 assert not unknown, f"sources unknown to musicdl: {unknown}"
@@ -43,5 +48,5 @@ assert app._call(search, keyword="a", progress_id=0) == "a"
 
 print(f"web ui ok, {len(ids)}/{len(app.SOURCE_ORDER)} sources ready")
 print(f"failed to build: {sorted(app.MANAGER.failures())}")
-print(f"known upstream but not listed: "
+print("known upstream but not listed: "
       f"{[s for s in MusicClientBuilder.REGISTERED_MODULES if s not in app.SOURCE_ORDER]}")

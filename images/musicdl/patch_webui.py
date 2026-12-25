@@ -163,13 +163,16 @@ MANAGER = ClientManager()""",
     musicdl.MusicClient builds every client in a single constructor call, so a
     client that asserts (TIDAL without cookies, for example) would take all the
     others with it. Here each client stands alone.
+
+    app.py imports the musicdl.musicdl module as `musicdl`, so BuildMusicClient
+    and LoggerHandle are reached directly on it, not through a package path.
     '''
 
     def __init__(self):
         self._lock = threading.Lock()
         self._clients = {}
         self._failed = {}
-        self.logger = musicdl.musicdl.LoggerHandle()
+        self.logger = musicdl.LoggerHandle()
 
     def build(self, source):
         if source in self._clients:
@@ -185,7 +188,7 @@ MANAGER = ClientManager()""",
                    'logger_handle': self.logger, 'type': source}
             cfg.update(CLIENT_CFG.get(source, {}))
             try:
-                client = musicdl.musicdl.BuildMusicClient(module_cfg=cfg)
+                client = musicdl.BuildMusicClient(module_cfg=cfg)
             except Exception as err:
                 self._failed[source] = str(err)
                 print(f'source {source} unavailable: {err!r}', flush=True)
