@@ -1,6 +1,6 @@
 # musicdl (https://github.com/CharlesPikachu/musicdl) with its official web
 # UI example "Soundtrack" (examples/claudeai-modern-web-music-player).
-# patch_webui.py changes only what search needs to work.
+# patch_webui.py fixes search and translates the UI into English.
 # musicdl is licensed under the PolyForm Noncommercial License 1.0.0.
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
@@ -10,7 +10,7 @@ ARG MUSICDL_VERSION=2.14.2
 ARG WEBUI_COMMIT=7f7ec14f0b1a2360316721efd4ed0c2b1d30b072
 # Raise by one when patch_webui.py or this file change in a way the app
 # should be updated for.
-ARG PATCH_REV=7
+ARG PATCH_REV=8
 # The workflows tag the image and set the app version to
 # <MUSICDL_VERSION>-<first 7 characters of WEBUI_COMMIT>-p<PATCH_REV>;
 # update-musicdl.yml keeps MUSICDL_VERSION and WEBUI_COMMIT current.
@@ -32,7 +32,7 @@ COPY patch_webui.py smoke_test.py /build/
 
 # Patch the web UI, then fail the build now, not at runtime, if it does not
 # import or /api/sources is wrong. The check runs as the user the app runs as.
-RUN python /build/patch_webui.py /app/app.py \
+RUN python /build/patch_webui.py /app \
     && chmod -R a+rX /app && mkdir -p /app/downloads && chmod 1777 /app/downloads \
     && cd /tmp && HOME=/tmp setpriv --reuid=1000 --regid=1000 --clear-groups python /build/smoke_test.py \
     && rm -rf /tmp/*
