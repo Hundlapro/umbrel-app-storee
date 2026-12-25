@@ -4,21 +4,25 @@ name: musicdl (Soundtrack)
 tagline: Search, play and download music in your browser
 icon: https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/docs/logo.png
 category: media
-version: "2.14.2-7f7ec14-p8"
+version: "2.14.2-7f7ec14-p9"
 port: 8478
 description: >-
   musicdl with its official web interface "Soundtrack": search music, play it
   in the browser with synced lyrics, and download tracks.
 
 
-  Downloads are saved to Files -> Downloads -> music, in a folder per source,
-  next to the rest of your music library.
+  Every source musicdl knows is listed in the interface, around 57 of them,
+  switchable per search with one tap on "All" or "None". Sources that cannot
+  be built in this container simply do not appear. Downloads are saved to
+  Files -> Downloads -> music, in a folder per source, next to the rest of
+  your music library.
 
 
-  The web interface searches four sources: Migu (on by default), NetEase
-  Cloud Music, Kuwo and QQ Music. These are Chinese platforms; from outside
-  China many tracks may be unavailable. The other sources musicdl supports
-  are only available on its command line.
+  Many sources are Chinese platforms and may be unavailable from outside
+  China. The international services mostly need a login or are limited to
+  previews: pass cookies as JSON in MUSICDL_CLIENT_CFG for TIDAL, Spotify,
+  Qobuz, Deezer, Apple Music, MOOV, Suno and TuneHub. Deezer without an arl
+  token and Apple Music without media-user-token only return short clips.
 
 
   musicdl is licensed for noncommercial use only (PolyForm Noncommercial
@@ -33,8 +37,11 @@ support: https://github.com/CharlesPikachu/musicdl/issues
 gallery:
   - https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/examples/claudeai-modern-web-music-player/screenshot.png
 releaseNotes: >-
-  The web interface is now in English. Song titles, artists and lyrics stay
-  in the language the source provides.
+  All sources musicdl knows are now selectable in the interface, with All and
+  None buttons and a scrollable source bar. Sources that cannot be built in
+  the container are hidden instead of breaking the app. ffmpeg is included so
+  tagging and remuxing work, and client config for logins can be passed
+  through MUSICDL_CLIENT_CFG.
 dependencies: []
 path: ""
 defaultUsername: ""

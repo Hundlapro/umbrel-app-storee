@@ -11,13 +11,24 @@ services:
   web:
     # Built from images/musicdl/ (update-musicdl.yml / build-musicdl.yml);
     # tag <musicdl version>-<web UI commit>-p<PATCH_REV>.
-    image: ghcr.io/hundlapro/musicdl:2.14.2-7f7ec14-p8
+    image: ghcr.io/hundlapro/musicdl:2.14.2-7f7ec14-p9
     user: "1000:1000"
     init: true
     restart: on-failure
     environment:
-      # musicdl keeps its cache and logs under $HOME.
+      # musicdl keeps its cache, logs and the zarz sessions under $HOME.
       HOME: /data
+      # How many results to resolve per source, and how long a hanging source
+      # may take before the UI drops it. Keep the timeout low with many
+      # sources enabled.
+      MUSICDL_SEARCH_SIZE: "5"
+      MUSICDL_SOURCE_TIMEOUT: "20"
+      # Per-source client config as JSON, for sources that need a login:
+      # {"TIDALMusicClient": {"default_search_cookies": {"access_token": "..."}}}
+      MUSICDL_CLIENT_CFG: "${MUSICDL_CLIENT_CFG:-{}}"
+      # Per-source proxies/headers as JSON, for geo-blocked platforms:
+      # {"NeteaseMusicClient": {"proxies": {"https": "http://host:port"}}}
+      MUSICDL_REQUESTS_OVERRIDES: "${MUSICDL_REQUESTS_OVERRIDES:-{}}"
     volumes:
       - ${APP_DATA_DIR}/data:/data
       # Downloads land in Files -> Downloads -> music/<source>/.

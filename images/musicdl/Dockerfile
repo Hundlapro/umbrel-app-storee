@@ -1,6 +1,6 @@
 # musicdl (https://github.com/CharlesPikachu/musicdl) with its official web
 # UI example "Soundtrack" (examples/claudeai-modern-web-music-player).
-# patch_webui.py fixes search and translates the UI into English.
+# patch_webui.py fixes search, exposes every source and translates the UI.
 # musicdl is licensed under the PolyForm Noncommercial License 1.0.0.
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
@@ -10,7 +10,7 @@ ARG MUSICDL_VERSION=2.14.2
 ARG WEBUI_COMMIT=7f7ec14f0b1a2360316721efd4ed0c2b1d30b072
 # Raise by one when patch_webui.py or this file change in a way the app
 # should be updated for.
-ARG PATCH_REV=8
+ARG PATCH_REV=9
 # The workflows tag the image and set the app version to
 # <MUSICDL_VERSION>-<first 7 characters of WEBUI_COMMIT>-p<PATCH_REV>;
 # update-musicdl.yml keeps MUSICDL_VERSION and WEBUI_COMMIT current.
@@ -19,6 +19,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# ffmpeg: tagging and remuxing for most sources.
+# xdg-utils: browser handler lookup for the zarz session flow.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ffmpeg xdg-utils ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 RUN pip install "musicdl==${MUSICDL_VERSION}" "flask>=3.0,<4" "requests>=2.31,<3"
 
