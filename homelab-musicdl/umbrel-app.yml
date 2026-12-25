@@ -4,7 +4,7 @@ name: musicdl (Soundtrack)
 tagline: Search, play and download music in your browser
 icon: https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/docs/logo.png
 category: media
-version: "2.14.2-7f7ec14-p7"
+version: "2.14.2-7f7ec14-p8"
 port: 8478
 description: >-
   musicdl with its official web interface "Soundtrack": search music, play it
@@ -33,10 +33,8 @@ support: https://github.com/CharlesPikachu/musicdl/issues
 gallery:
   - https://raw.githubusercontent.com/CharlesPikachu/musicdl/7f7ec14f0b1a2360316721efd4ed0c2b1d30b072/examples/claudeai-modern-web-music-player/screenshot.png
 releaseNotes: >-
-  Back to musicdl's own web interface with its four sources (Migu, NetEase
-  Cloud Music, Kuwo, QQ Music). SoundCloud, YouTube Music, the other added
-  sources and the lyrics and tag lookup are gone. The fix that lets search
-  work stays.
+  The web interface is now in English. Song titles, artists and lyrics stay
+  in the language the source provides.
 dependencies: []
 path: ""
 defaultUsername: ""
