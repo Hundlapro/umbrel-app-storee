@@ -9,7 +9,7 @@ ARG MORNYE_VERSION=v5.6.0
 ARG MORNYE_SHA256=d5d43273232021936703864bd956282301673e04e4c6e499eaee94ac27858636
 # Bump when the image changes but Mornye does not; the workflow tags
 # the image <MORNYE_VERSION>-r<IMAGE_REV> (see build-mornye.yml).
-ARG IMAGE_REV=1
+ARG IMAGE_REV=2
 
 # Windows get title bars and are not maximized, so they can be moved.
 # NO_DECOR must stay unset (the base checks only whether it exists);
@@ -17,6 +17,7 @@ ARG IMAGE_REV=1
 ENV TITLE=Mornye \
     NO_GAMEPAD=true \
     NO_FULL=true \
+    BROWSER=chromium \
     PIXELFLUX_WAYLAND=true
 
 COPY install-mornye.sh /tmp/install-mornye.sh
