@@ -4,7 +4,7 @@ name: Mornye
 tagline: Music player for your own library, in the browser
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: media
-version: "5.6.0-1"
+version: "5.6.0-2"
 port: 8474
 description: >-
   Mornye is a desktop music player for your personal library, built with
@@ -19,6 +19,12 @@ description: >-
 
   Mornye opens as a normal window you can move and resize; right-click the
   desktop to reopen it.
+
+
+  To connect the phone app, turn on Mornye Link in Mornye, then choose "Add
+  computer" on the phone and enter your Umbrel's LAN IP address as the host
+  and 47711 as the port. The address and port Mornye itself shows are internal
+  to Docker and do not work from the phone.
 developer: Mornye
 website: https://github.com/mornyeapp/Mornye
 submitter: Hundlapro
@@ -29,7 +35,7 @@ gallery:
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-dark.png
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-light.png
 releaseNotes: >-
-  Mornye v5.6.0. Changes: https://github.com/mornyeapp/Mornye-Desktop/releases/tag/v5.6.0
+  Mornye v5.6.0. Changes: https://github.com/mornyeapp/Mornye-Desktop/releases/tag/v5.6.0 — Mornye Link now works with the phone app: add the computer on the phone with your Umbrel's LAN IP address and port 47711.
 dependencies: []
 path: ""
 defaultUsername: ""

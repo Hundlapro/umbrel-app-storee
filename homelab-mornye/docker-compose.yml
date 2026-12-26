@@ -16,6 +16,11 @@ services:
       - TITLE=Mornye
       # Set to "false" to fall back to X11 if the window stays black.
       - PIXELFLUX_WAYLAND=true
+    # Mornye Link, for the phone app: its own TLS, pairing by PIN. Mornye
+    # listens on 47710 in the container; 47710 on the Umbrel belongs to
+    # Mornye Python, so this app uses 47711 there.
+    ports:
+      - "47711:47710/tcp"
     volumes:
       # Mornye settings and library database.
       - ${APP_DATA_DIR}/data/config:/config
