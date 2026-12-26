@@ -31,6 +31,14 @@ jobs:
         with:
           context: images/mornye
           platforms: linux/amd64
+          load: true
+          tags: mornye:test
+      - name: Test that Chromium opens links next to Mornye
+        run: bash images/mornye/test-chromium.sh mornye:test
+      - uses: docker/build-push-action@v6
+        with:
+          context: images/mornye
+          platforms: linux/amd64
           push: true
           tags: |
             ${{ steps.img.outputs.name }}:${{ steps.img.outputs.ver }}

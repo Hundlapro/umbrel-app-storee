@@ -24,9 +24,13 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   libsecret-1-0 gnome-keyring libwayland-client0 libwayland-egl1 \
   libgl1-mesa-dri libegl1 libgles2 \
   libasound2-plugins pulseaudio-utils \
-  xdg-utils xdg-desktop-portal-gtk zenity
+  xdg-utils xdg-desktop-portal-gtk zenity \
+  chromium chromium-l10n desktop-file-utils
 dpkg-deb -x "$DEB" /
 ldconfig
+# dpkg-deb -x runs no triggers: register the links Mornye itself handles, so
+# Chromium can hand them back to it.
+update-desktop-database /usr/share/applications
 
 # The program the package's .desktop entry launches.
 DESKTOP="$(dpkg-deb -c "$DEB" | awk '{print $NF}' | grep -E '/applications/.*\.desktop$' | head -1 | sed 's#^\.##')"

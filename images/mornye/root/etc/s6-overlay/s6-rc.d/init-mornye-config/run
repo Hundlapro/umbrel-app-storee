@@ -1,7 +1,7 @@
 #!/usr/bin/with-contenv bash
 # Keeps the desktop autostart and menu in line with this image for installs
-# that were set up by an earlier version (Chromium was added in 5.4.5-1 and
-# removed again in 5.4.5-3). The base copies autostart and menu.xml only on
+# that were set up by an earlier version. Chromium is in the menu and opens
+# links from Mornye, but does not start by itself. The base copies autostart and menu.xml only on
 # first run, and restores menu.xml from menu.xml.bak on every start, so both
 # need replacing here.
 
@@ -25,10 +25,15 @@ fi
 
 # The menu is ours; keep it (and the base's backup copy) current.
 for f in "$CONF_DIR/menu.xml" "$CONF_DIR/menu.xml.bak"; do
-  if [[ ! -f "$f" ]] || ! grep -q '/usr/local/bin/mornye-app' "$f" || grep -q '/usr/bin/chromium' "$f"; then
+  if [[ ! -f "$f" ]] || ! grep -q '/usr/local/bin/mornye-app' "$f" || ! grep -q '/usr/bin/chromium' "$f"; then
     echo "[mornye] Installing desktop menu ($f)"
     cp "$DEF_MENU" "$f"
   fi
 done
+
+# Chromium locks its profile with the container's host name, which changes on
+# every app update; it would then refuse to start ("profile in use on another
+# computer"). Nothing runs yet at this point, so a leftover lock is stale.
+rm -f "$HOME"/.config/chromium/Singleton{Lock,Cookie,Socket}
 
 chown -R abc:abc "$HOME/.config"

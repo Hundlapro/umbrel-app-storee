@@ -4,7 +4,7 @@ name: Mornye
 tagline: Music player for your own library, in the browser
 icon: https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/brand/logo/png/mornye-badge@4x.png
 category: media
-version: "5.6.0-2"
+version: "5.6.0-3"
 port: 8474
 description: >-
   Mornye is a desktop music player for your personal library, built with
@@ -18,7 +18,9 @@ description: >-
 
 
   Mornye opens as a normal window you can move and resize; right-click the
-  desktop to reopen it.
+  desktop to reopen it. Links you open in Mornye open in a Chromium window next
+  to it, which you can also start from that menu. Chromium runs without its own
+  sandbox here, so use it for Mornye only, not for everyday browsing.
 
 
   To connect the phone app, turn on Mornye Link in Mornye, then choose "Add
@@ -35,7 +37,7 @@ gallery:
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-dark.png
   - https://raw.githubusercontent.com/mornyeapp/Mornye-Desktop/main/assets/screenshots/desktop-light.png
 releaseNotes: >-
-  Mornye v5.6.0. Changes: https://github.com/mornyeapp/Mornye-Desktop/releases/tag/v5.6.0 — Mornye Link now works with the phone app: add the computer on the phone with your Umbrel's LAN IP address and port 47711.
+  Mornye v5.6.0. Changes: https://github.com/mornyeapp/Mornye-Desktop/releases/tag/v5.6.0 — Chromium is back: links you open in Mornye open in a Chromium window, also available by right-clicking the desktop.
 dependencies: []
 path: ""
 defaultUsername: ""
