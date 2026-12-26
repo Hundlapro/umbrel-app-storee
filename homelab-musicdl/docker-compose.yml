@@ -33,3 +33,4 @@ services:
       - ${APP_DATA_DIR}/data:/data
       # Downloads land in Files -> Downloads -> music/<source>/.
       - ${UMBREL_ROOT}/data/storage/downloads/music:/app/downloads
+      - /home/umbrel/musicdl-sessions:/data/.musicdl
