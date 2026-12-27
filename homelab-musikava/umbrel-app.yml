@@ -1,0 +1,52 @@
+manifestVersion: 1
+id: homelab-musikava
+name: Musikava
+tagline: Music player for YouTube Music's catalog, with the music videos
+icon: https://raw.githubusercontent.com/yourboiava/musikava/musikava-1.2.0/desktop/build/icon.png
+category: media
+version: "1.2.0-1"
+port: 4180
+description: >-
+  Musikava plays songs from YouTube Music's catalog and finds the official
+  music video by itself: switch between audio and video at any time, from the
+  same point in the song. One library with playlists and favorites for the
+  browser and for Musikava's Android and Windows apps.
+
+
+  First start: open the app and create the admin account. It asks for a setup
+  code, which is in the app's logs (right-click the app -> Troubleshoot).
+
+
+  Phone: install the Android app from
+  https://github.com/yourboiava/musikava/releases and enter
+  http://<your-umbrel-ip>:4180 under Settings -> Server. Videos play on the
+  phone only while it is connected to your Umbrel.
+
+
+  Your own files in Files -> Downloads -> music show up under Offline -> On the
+  server. Musikava can only read them, and they play without a video. Uploading
+  files from the apps is off for that reason; add them in Files instead.
+
+
+  The Umbrel login is turned off for this app on purpose, so the phone app can
+  connect; Musikava asks for its own login instead. Do not open the port to the
+  internet. Away from home, use Tailscale.
+
+
+  Musikava is a small community project for personal use. Playing YouTube
+  without ads goes against YouTube's Terms of Service.
+developer: yourboiava
+website: https://github.com/yourboiava/musikava
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee
+repo: https://github.com/yourboiava/musikava
+support: https://github.com/yourboiava/musikava/issues
+gallery:
+  - https://raw.githubusercontent.com/yourboiava/musikava/musikava-1.2.0/docs/screenshots/home-desktop.jpg
+  - https://raw.githubusercontent.com/yourboiava/musikava/musikava-1.2.0/docs/screenshots/video-desktop.jpg
+releaseNotes: >-
+  First version in this store: Musikava 1.2.0.
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
