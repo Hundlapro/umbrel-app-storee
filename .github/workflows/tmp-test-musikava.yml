@@ -1,0 +1,64 @@
+name: Temporary Musikava test
+on:
+  push:
+    branches: [feat/musikava]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Manifest and compose agree
+        run: |
+          python3 - <<'P'
+          import yaml
+          m = yaml.safe_load(open("homelab-musikava/umbrel-app.yml")); c = yaml.safe_load(open("homelab-musikava/docker-compose.yml"))
+          assert m["id"] == "homelab-musikava" and m["port"] == 4180
+          assert c["services"]["app_proxy"]["environment"]["APP_HOST"] == m["id"] + "_server_1"
+          assert all("@sha256:" in s["image"] for n, s in c["services"].items() if n != "app_proxy")
+          print("ok")
+          P
+      - name: Start like umbrelOS
+        run: |
+          export APP_DATA_DIR=/tmp/app UMBREL_ROOT=/tmp/umbrel
+          cp -r homelab-musikava /tmp/app; mkdir -p /tmp/umbrel/data/storage/downloads/music
+          ffmpeg -version >/dev/null 2>&1 || sudo apt-get install -y -qq ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i sine=d=5 -metadata title=Testton -metadata artist=Test /tmp/umbrel/data/storage/downloads/music/test.mp3
+          sudo chown -R 1000:1000 /tmp/app /tmp/umbrel
+          # umbrelOS supplies the app_proxy image; nginx stands in for it here.
+          cat > /tmp/proxy.conf <<'N'
+          server { listen 4180; location / { proxy_pass http://homelab-musikava_server_1:4180; proxy_set_header Host $http_host; } }
+          N
+          cat > /tmp/override.yml <<'O'
+          services:
+            app_proxy:
+              image: nginx:1.30-alpine
+              depends_on: [server]
+              ports: ["4180:4180"]
+              volumes: ["/tmp/proxy.conf:/etc/nginx/conf.d/default.conf:ro"]
+            server: {container_name: homelab-musikava_server_1}
+            pot: {container_name: homelab-musikava_pot_1}
+          O
+          docker compose -p homelab-musikava -f homelab-musikava/docker-compose.yml -f /tmp/override.yml up -d --quiet-pull
+          for i in $(seq 40); do curl -fs localhost:4180/api/health && break; sleep 2; done
+      - name: Login is required, setup needs the code, files are read-only
+        run: |
+          set -x
+          B=http://localhost:4180; H='content-type: application/json'
+          curl -fs $B/ | grep -io '<title>[^<]*'
+          test "$(curl -s -o /dev/null -w '%{http_code}' $B/api/library)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$H" -d '{"username":"admin","password":"wrong-code-123","code":"nope"}' $B/api/auth/setup)" = 403
+          code=$(docker logs homelab-musikava_server_1 2>&1 | sed -nE 's/.*Setup code: ([^ ]+).*/\1/p' | tail -1); test -n "$code"
+          pw=$(openssl rand -hex 12)
+          curl -fsS -c /tmp/c -H "$H" -H "Origin: $B" -d "{\"username\":\"admin\",\"password\":\"$pw\",\"code\":\"$code\"}" $B/api/auth/setup | head -c 300
+          curl -fsS -b /tmp/c $B/api/files | tee /tmp/files | head -c 600; grep -q Testton /tmp/files
+          ! docker exec homelab-musikava_server_1 touch /music/x
+          docker exec homelab-musikava_server_1 touch /saved/x /cache/x /data/x
+          docker exec homelab-musikava_server_1 node -e "fetch('http://homelab-musikava_pot_1:4416/ping').then(async r=>{console.log(r.status, await r.text());process.exit(r.ok?0:1)},e=>{console.error(e);process.exit(1)})"
+      - name: Finds a music video (YouTube may refuse GitHub's servers)
+        continue-on-error: true
+        run: curl -fsS -m 60 -b /tmp/c "http://localhost:4180/api/video-for/dQw4w9WgXcQ?title=Never%20Gonna%20Give%20You%20Up&artist=Rick%20Astley&duration=213" | head -c 600
+      - if: always()
+        run: docker ps -a; docker logs homelab-musikava_server_1 2>&1 | grep -v 'Setup code' | tail -40; docker logs homelab-musikava_pot_1 2>&1 | tail -8; docker stats --no-stream
