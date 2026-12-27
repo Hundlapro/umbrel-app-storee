@@ -47,3 +47,8 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   file or key; Proton also OpenVPN), CyberGhost (OpenVPN), NordVPN, Surfshark or any WireGuard file, and shows both screens
   as tabs. Kill switch included. Saves downloads to `Files -> Downloads`. `update-jdownloader-vpn.yml`
   looks for new JDownloader and Firefox images every day, tests the app with them and merges them.
+- `homelab-musikava` — [Musikava](https://github.com/yourboiava/musikava), a player for YouTube Music's
+  catalog that finds the official music videos, using the project's own published image (pinned by
+  digest, updated by hand). Has its own accounts, so Umbrel's login is off and the phone app can
+  connect; the setup code for the first account is in the app's logs. Reads `Files -> Downloads ->
+  music` without changing it.
