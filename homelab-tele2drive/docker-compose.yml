@@ -10,7 +10,7 @@ services:
 
   web:
     # Built from images/tele2drive/ by .github/workflows/build-tele2drive.yml.
-    image: ghcr.io/hundlapro/tele2drive:0.11.3-2
+    image: ghcr.io/hundlapro/tele2drive:0.11.3-3
     init: true
     restart: unless-stopped
     # Time to unmount and save the file index to Telegram.
@@ -29,5 +29,5 @@ services:
     volumes:
       # Login session, index and disk cache (up to 20 GB by default).
       - ${APP_DATA_DIR}/data/app:/data
-      # rshared makes the drive mounted in here visible in Files -> Downloads -> Tele2Drive.
-      - ${UMBREL_ROOT}/data/storage/downloads/Tele2Drive:/drive:rshared
+      # rshared makes the drive mounted in here visible in Files -> Home -> Tele2Drive.
+      - ${UMBREL_ROOT}/home/Tele2Drive:/drive:rshared
