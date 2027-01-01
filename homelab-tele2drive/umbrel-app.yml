@@ -4,8 +4,8 @@ name: Tele2Drive
 tagline: Use a Telegram account as a drive on your Umbrel
 icon: https://raw.githubusercontent.com/dimzfrantic/Tele2Drive/af558940f93020eaf0f484829c14a46c81561ee8/assets/icon.png
 category: files
-version: "0.11.3-1"
-port: 8479
+version: "0.11.3-2"
+port: 8486
 description: >-
   Stores files in private channels of your own Telegram account and shows them
   as a folder: Files -> Downloads -> Tele2Drive -> Telegram. The same account
@@ -36,8 +36,7 @@ repo: https://github.com/dimzfrantic/Tele2Drive
 support: https://github.com/Hundlapro/umbrel-app-storee/issues
 gallery: []
 releaseNotes: >-
-  First version: Tele2Drive 0.11.3 without Electron, with its interface in the
-  browser.
+  Moved to port 8486, because 8479 can be taken by another app.
 dependencies: []
 # The cache can always be downloaded again.
 backupIgnore:

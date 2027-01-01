@@ -10,7 +10,7 @@ services:
 
   web:
     # Built from images/tele2drive/ by .github/workflows/build-tele2drive.yml.
-    image: ghcr.io/hundlapro/tele2drive:0.11.3-1
+    image: ghcr.io/hundlapro/tele2drive:0.11.3-2
     init: true
     restart: unless-stopped
     # Time to unmount and save the file index to Telegram.
