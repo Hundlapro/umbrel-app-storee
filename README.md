@@ -52,3 +52,9 @@ Add this repo's URL in umbrelOS under App Store → ⋯ → Community App Stores
   digest, updated by hand). Has its own accounts, so Umbrel's login is off and the phone app can
   connect; the setup code for the first account is in the app's logs. Reads `Files -> Downloads ->
   music` without changing it.
+- `homelab-tele2drive` — [Tele2Drive](https://github.com/dimzfrantic/Tele2Drive) (unofficial fork of Xerife
+  TeleDisco, created by Xerife Tech) without Electron: a Telegram account as a folder in `Files ->
+  Downloads -> Tele2Drive`, with its interface in the browser (`images/tele2drive/`, built by
+  `.github/workflows/build-tele2drive.yml`). Bring your own Telegram app key. Needs SYS_ADMIN and
+  `/dev/fuse` for the mount. `update-tele2drive.yml` looks for new Tele2Drive and rclone releases every
+  day, tests the app with them (mount, restart, crash; without Telegram) and merges them.

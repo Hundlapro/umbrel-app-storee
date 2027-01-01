@@ -1,0 +1,48 @@
+manifestVersion: 1
+id: homelab-tele2drive
+name: Tele2Drive
+tagline: Use a Telegram account as a drive on your Umbrel
+icon: https://raw.githubusercontent.com/dimzfrantic/Tele2Drive/af558940f93020eaf0f484829c14a46c81561ee8/assets/icon.png
+category: files
+version: "0.11.3-1"
+port: 8479
+description: >-
+  Stores files in private channels of your own Telegram account and shows them
+  as a folder: Files -> Downloads -> Tele2Drive -> Telegram. The same account
+  can be used with Tele2Drive on a Windows PC; both see the same files.
+
+
+  First start: create an api_id and api_hash at my.telegram.org, enter them in
+  the app and sign in with the QR code. Copy files only into the "Telegram"
+  subfolder and only while the app shows the drive as mounted.
+
+
+  A copied file is first stored on the Umbrel and then uploaded. Keep the
+  original until it has left the Transfers list.
+
+
+  Apps that were running before the drive was mounted may show an empty folder
+  until you restart them.
+
+
+  This is beta software: keep another copy of everything you cannot replace.
+  Unofficial server build of the English fork Tele2Drive. Original program
+  "Xerife TeleDisco" created by Xerife Tech. Not affiliated with Telegram.
+developer: dimzfrantic / Xerife Tech
+website: https://github.com/dimzfrantic/Tele2Drive
+submitter: Hundlapro
+submission: https://github.com/Hundlapro/umbrel-app-storee
+repo: https://github.com/dimzfrantic/Tele2Drive
+support: https://github.com/Hundlapro/umbrel-app-storee/issues
+gallery: []
+releaseNotes: >-
+  First version: Tele2Drive 0.11.3 without Electron, with its interface in the
+  browser.
+dependencies: []
+# The cache can always be downloaded again.
+backupIgnore:
+  - data/app/cache
+  - data/app/previas
+path: ""
+defaultUsername: ""
+defaultPassword: ""

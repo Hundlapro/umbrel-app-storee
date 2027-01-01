@@ -1,0 +1,33 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # <app-id>_<service>_1
+      APP_HOST: homelab-tele2drive_web_1
+      APP_PORT: 3000
+      # The Umbrel login stays on: the web interface has none of its own.
+
+  web:
+    # Built from images/tele2drive/ by .github/workflows/build-tele2drive.yml.
+    image: ghcr.io/hundlapro/tele2drive:0.11.3-1
+    init: true
+    restart: unless-stopped
+    # Time to unmount and save the file index to Telegram.
+    stop_grace_period: 1m
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Berlin
+    # Mounting a FUSE drive needs the device and SYS_ADMIN.
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    volumes:
+      # Login session, index and disk cache (up to 20 GB by default).
+      - ${APP_DATA_DIR}/data/app:/data
+      # rshared makes the drive mounted in here visible in Files -> Downloads -> Tele2Drive.
+      - ${UMBREL_ROOT}/data/storage/downloads/Tele2Drive:/drive:rshared

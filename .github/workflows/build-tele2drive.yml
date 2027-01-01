@@ -1,0 +1,44 @@
+name: Build Tele2Drive image
+
+# The tag is the version in homelab-tele2drive/umbrel-app.yml: raise it there and in
+# docker-compose.yml together with every change to the image.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["images/tele2drive/**", ".github/workflows/build-tele2drive.yml"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: img
+        run: |
+          set -euo pipefail
+          ver="$(sed -n 's/^version: "\(.*\)"$/\1/p' homelab-tele2drive/umbrel-app.yml)"
+          name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tele2drive"
+          grep -q "image: $name:$ver\$" homelab-tele2drive/docker-compose.yml
+          echo "ref=$name:$ver" >> "$GITHUB_OUTPUT"
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: images/tele2drive
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.img.outputs.ref }}
+      - name: Test
+        run: timeout 300 bash images/tele2drive/test/e2e.sh "${{ steps.img.outputs.ref }}"
+      - name: Push
+        run: docker push "${{ steps.img.outputs.ref }}"

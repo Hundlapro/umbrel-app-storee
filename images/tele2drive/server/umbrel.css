@@ -1,0 +1,3 @@
+/* Desktop-only controls that make no sense on a server. */
+#btAbrir, #btDados, #btPastaCache, #btPastaPadrao, #btChecarAtualizacao,
+label:has(#optAutoStart) { display: none !important; }

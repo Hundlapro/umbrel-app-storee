@@ -1,0 +1,149 @@
+name: Update Tele2Drive
+
+# Checks every day for a new Tele2Drive release and a new rclone release. When there is one, it pins
+# them, builds the image, runs the end-to-end test and pushes the image; only then it opens a pull
+# request and merges it. umbrelOS then offers the update. If anything fails, nothing is merged.
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # daily, 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+concurrency:
+  group: update-tele2drive
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: dimzfrantic/Tele2Drive
+      DOCKERFILE: images/tele2drive/Dockerfile
+      COMPOSE: homelab-tele2drive/docker-compose.yml
+      MANIFEST: homelab-tele2drive/umbrel-app.yml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the latest versions
+        id: up
+        run: |
+          set -euo pipefail
+          pin() { grep -m1 "^ARG $1=" "$DOCKERFILE" | cut -d= -f2; }
+          newest() { printf '%s\n' "$1" "$2" | sort -V | tail -1; }
+          cur_t2d="$(pin T2D_VERSION)"; cur_rclone="$(pin RCLONE_VERSION)"
+          t2d="$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)"; t2d="${t2d#v}"
+          rclone="$(gh api repos/rclone/rclone/releases/latest --jq .tag_name)"; rclone="${rclone#v}"
+          for v in "$t2d" "$rclone"; do
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected version '$v'"; exit 1; }
+          done
+          # Never go back to an older version.
+          t2d="$(newest "$t2d" "$cur_t2d")"; rclone="$(newest "$rclone" "$cur_rclone")"
+          if [ "$t2d" = "$cur_t2d" ] && [ "$rclone" = "$cur_rclone" ]; then
+            echo "Already on Tele2Drive $t2d, rclone $rclone."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          commit="$(pin T2D_COMMIT)"
+          [ "$t2d" = "$cur_t2d" ] || commit="$(gh api "repos/$UPSTREAM/commits/v$t2d" --jq .sha)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Unexpected commit '$commit'"; exit 1; }
+          sha="$(curl -fsS "https://downloads.rclone.org/v$rclone/SHA256SUMS" | awk -v f="rclone-v$rclone-linux-amd64.zip" '$2==f{print $1}')"
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::No checksum for rclone $rclone"; exit 1; }
+          cur="$(sed -n 's/^version: "\(.*\)"$/\1/p' "$MANIFEST")"
+          rev=1; [ "$t2d" != "$cur_t2d" ] || rev=$(( ${cur##*-} + 1 ))
+          tag="$t2d-$rev"; branch="update/tele2drive-$tag"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "::warning::Branch $branch exists already: an earlier run did not finish. Merge or close its pull request."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          {
+            echo "skip=false"
+            echo "t2d=$t2d"
+            echo "commit=$commit"
+            echo "old_commit=$(pin T2D_COMMIT)"
+            echo "rclone=$rclone"
+            echo "sha=$sha"
+            echo "current=$cur"
+            echo "tag=$tag"
+            echo "branch=$branch"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tele2drive:$tag"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Pin the new versions
+        if: steps.up.outputs.skip == 'false'
+        env:
+          T2D: ${{ steps.up.outputs.t2d }}
+          COMMIT: ${{ steps.up.outputs.commit }}
+          OLD_COMMIT: ${{ steps.up.outputs.old_commit }}
+          RCLONE: ${{ steps.up.outputs.rclone }}
+          SHA: ${{ steps.up.outputs.sha }}
+          TAG: ${{ steps.up.outputs.tag }}
+        run: |
+          set -euo pipefail
+          sed -i -E "s#^ARG T2D_VERSION=.*#ARG T2D_VERSION=$T2D#; s#^ARG T2D_COMMIT=.*#ARG T2D_COMMIT=$COMMIT#; s#^ARG RCLONE_VERSION=.*#ARG RCLONE_VERSION=$RCLONE#; s#^ARG RCLONE_SHA256=.*#ARG RCLONE_SHA256=$SHA#" "$DOCKERFILE"
+          sed -i -E "s#(image: ghcr\.io/[^/ ]+/tele2drive):[^ ]+#\1:$TAG#" "$COMPOSE"
+          sed -i -E "s#^version: \".*\"#version: \"$TAG\"#; s#$OLD_COMMIT#$COMMIT#g" "$MANIFEST"
+          notes="  Tele2Drive $T2D with rclone $RCLONE. Changes: https://github.com/$UPSTREAM/releases/tag/v$T2D"
+          awk -v n="$notes" 'skip && /^  /{next} {skip=0} /^releaseNotes: >-$/{print; print n; skip=1; next} {print}' \
+            "$MANIFEST" > "$MANIFEST.new" && mv "$MANIFEST.new" "$MANIFEST"
+          grep -q "^ARG T2D_COMMIT=$COMMIT\$" "$DOCKERFILE"
+          grep -q "tele2drive:$TAG\$" "$COMPOSE"
+          grep -q "^version: \"$TAG\"\$" "$MANIFEST"
+          git diff
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.up.outputs.skip == 'false'
+      - name: Build the image
+        if: steps.up.outputs.skip == 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: images/tele2drive
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.up.outputs.image }}
+      - name: Test mount, restart and crash recovery
+        if: steps.up.outputs.skip == 'false'
+        run: timeout 300 bash images/tele2drive/test/e2e.sh "${{ steps.up.outputs.image }}"
+      - uses: docker/login-action@v3
+        if: steps.up.outputs.skip == 'false'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the image
+        if: steps.up.outputs.skip == 'false'
+        run: docker push "${{ steps.up.outputs.image }}"
+
+      - name: Open and merge a pull request
+        if: steps.up.outputs.skip == 'false'
+        env:
+          T2D: ${{ steps.up.outputs.t2d }}
+          COMMIT: ${{ steps.up.outputs.commit }}
+          OLD_COMMIT: ${{ steps.up.outputs.old_commit }}
+          RCLONE: ${{ steps.up.outputs.rclone }}
+          CURRENT: ${{ steps.up.outputs.current }}
+          TAG: ${{ steps.up.outputs.tag }}
+          BRANCH: ${{ steps.up.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git commit -am "Update Tele2Drive to $TAG"
+          git push origin "$BRANCH"
+          cat > /tmp/body.md <<EOF
+          Tele2Drive **$TAG** (currently $CURRENT).
+
+          - Tele2Drive \`$T2D\`: https://github.com/$UPSTREAM/releases/tag/v$T2D
+          - Source changes: https://github.com/$UPSTREAM/compare/$OLD_COMMIT...$COMMIT
+          - rclone \`$RCLONE\`
+          - ✅ The image was built, passed the end-to-end test and was pushed in this run.
+
+          Merged automatically. Update **Tele2Drive** in the umbrelOS App Store once it shows the update.
+          EOF
+          gh pr create --base main --head "$BRANCH" --title "Update Tele2Drive to $TAG" --body-file /tmp/body.md
+          gh pr merge "$BRANCH" --squash --delete-branch
