@@ -23,6 +23,11 @@ RUN curl -fsSLo /tmp/r.zip "https://downloads.rclone.org/v${RCLONE_VERSION}/rclo
 FROM node:24-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends fuse3 ca-certificates \
  && rm -rf /var/lib/apt/lists/*
+# Newer Ubuntu/Debian hosts ship an AppArmor profile for /usr/bin/fusermount3. It is matched by path,
+# even in a container started with apparmor:unconfined, and refuses mounts below /drive.
+RUN mkdir -p /opt/fuse && mv /usr/bin/fusermount3 /opt/fuse/fusermount3 \
+ && ln -s fusermount3 /opt/fuse/fusermount
+ENV PATH=/opt/fuse:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 COPY --from=build /usr/local/bin/rclone /usr/local/bin/rclone
 WORKDIR /app
 COPY --from=build /app/package.json /app/LICENSE /app/LICENCA.txt ./

@@ -116,8 +116,14 @@ function mount() {
   return mounting;
 }
 async function unmount() { wanted = false; await engine.unmount(); }
+let retrying = false; // one retry loop at a time
 async function autoMount() {
   wanted = true;
+  if (retrying) return;
+  retrying = true;
+  try { await mountUntilUp(); } finally { retrying = false; }
+}
+async function mountUntilUp() {
   for (let wait = 5; wanted && !stopping && engine.status !== 'desconectado'; wait = Math.min(wait * 2, 300)) {
     try { await mount(); return; }
     catch (e) { engine.log(`Could not mount (${e.message}). Retrying in ${wait}s...`); }
@@ -129,6 +135,7 @@ const upstreamExit = engine.mounter.onUnexpectedExit;
 engine.mounter.onUnexpectedExit = (code) => {
   upstreamExit(code);
   if (engine.status === 'montado') engine.status = 'conectado';
+  if (mounting) return; // a mount attempt that failed: its caller handles it
   if (wanted && !stopping) setTimeout(() => { if (wanted && !stopping) autoMount(); }, 3000);
 };
 

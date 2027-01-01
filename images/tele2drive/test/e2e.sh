@@ -3,7 +3,7 @@
 # usage: e2e.sh <image>      needs Docker, /dev/fuse and sudo when / is not a shared mount
 IMG=$1; HERE=$(cd "$(dirname "$0")" && pwd); FAILED=0
 T=/var/tmp/t2d-e2e; F=$T/drive/Telegram
-ok() { echo "OK   $1"; }; bad() { FAILED=1; echo "FAIL $1"; docker logs --tail 15 t2de2e; }
+ok() { echo "OK   $1"; }; bad() { FAILED=1; echo "FAIL $1"; docker logs --tail 15 t2de2e; sudo -n dmesg 2>/dev/null | grep -i "apparmor.*DENIED" | tail -2; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 waitfor() { for i in $(seq 100); do eval "$1" 2>/dev/null && return 0; sleep .2; done; return 1; }
 start() { docker run -d --name t2de2e --init --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined \
